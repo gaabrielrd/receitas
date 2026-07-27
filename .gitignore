@@ -8,6 +8,10 @@ dist/
 # Cobertura e cache
 coverage/
 .eslintcache
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 
 # Segredos e variáveis locais
 .env

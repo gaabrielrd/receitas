@@ -1,0 +1,61 @@
+.status {
+  width: min(100%, 42rem);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-soft);
+}
+
+.status h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+  line-height: 1.1;
+}
+
+.status p {
+  margin: 0.55rem 0 0;
+  color: var(--color-muted);
+}
+
+.status code {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  width: 3rem;
+  height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  border-radius: 50%;
+}
+
+.status[data-kind='error'] .icon {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.status[data-kind='loading'] .icon {
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status[data-kind='loading'] .icon {
+    animation: none;
+  }
+}

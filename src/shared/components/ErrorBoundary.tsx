@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
+import { StatusView } from './StatusView';
+
 interface Props {
   children?: ReactNode;
   fallback?: ReactNode;
@@ -26,17 +28,11 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         this.props.fallback || (
-          <div
-            style={{
-              padding: '1rem',
-              border: '1px solid red',
-              borderRadius: '4px',
-              backgroundColor: '#fee',
-            }}
-          >
-            <h2>Ops! Algo deu errado neste componente.</h2>
-            <p>Verifique o console para mais detalhes.</p>
-          </div>
+          <StatusView
+            kind="error"
+            title="Algo saiu do ponto"
+            description="Não foi possível mostrar esta parte do aplicativo. Atualize a página e tente novamente."
+          />
         )
       );
     }

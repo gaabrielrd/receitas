@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
+import { registerSW } from 'virtual:pwa-register';
+import { AppProviders } from './app/providers';
 import { router } from './app/routes';
 import './shared/styles/global.css';
 
@@ -12,6 +14,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>
   </StrictMode>,
 );
+
+registerSW({ immediate: true });

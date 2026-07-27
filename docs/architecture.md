@@ -84,6 +84,8 @@ O Receitas é uma PWA em português do Brasil para grupos privados criarem recei
 
 O backend gerenciado é uma exceção aprovada ao limite original do template. Ele é necessário para colaboração remota, imagens, cotas individuais de IA, segredos e webhooks de assinatura. Não haverá servidor de aplicação geral nem painel administrativo próprio.
 
+A composição inicial dessa fronteira está registrada em [ADR 0006](decisions/0006-firebase-managed-foundation.md). `app/providers` valida a configuração pública e injeta os quatro clientes Firebase; operações de negócio permanecem nos serviços de cada feature. O workspace `functions/` começa somente com um health check neutro para validar o emulador e recebe código de domínio apenas nas fases que precisarem de execução confiável no servidor.
+
 ### Mapa de features
 
 | Feature         | Responsabilidade                                                        | Dependências externas                          |

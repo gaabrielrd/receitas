@@ -1,0 +1,24 @@
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: currentColor;
+  mask: var(--icon-source) center / contain no-repeat;
+  user-select: none;
+}
+
+.small {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.medium {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.large {
+  width: 2rem;
+  height: 2rem;
+}

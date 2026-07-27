@@ -3,12 +3,20 @@ import { render, type RenderOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
+import { AppProviders } from '@/app/providers';
+
+import { createFakeAppServices } from './fakes';
+
 /**
  * Wrapper para providers globais usados nos testes.
  * Adicione aqui os mesmos providers da aplicacao (tema, store, etc.).
  */
 function AllProviders({ children }: { children: ReactNode }) {
-  return <MemoryRouter>{children}</MemoryRouter>;
+  return (
+    <AppProviders services={createFakeAppServices()}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </AppProviders>
+  );
 }
 
 /**

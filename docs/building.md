@@ -10,10 +10,18 @@ O processo de build do template web é projetado para garantir que a aplicação
 
 ## Variáveis de Ambiente
 
-O Vite utiliza variáveis de ambiente com o prefixo `VITE_` (ex: `VITE_API_URL`).
+O Vite utiliza variáveis de ambiente com o prefixo `VITE_`. O contrato completo está em `.env.example`.
 
-- Durante o desenvolvimento, o Vite lê de arquivos `.env`, `.env.local`, etc.
-- No CI/CD, as variáveis devem ser passadas no momento do build (ex: `VITE_API_URL=https://api.exemplo.com npm run build`), para serem injetadas estaticamente na aplicação pelo Vite.
+- Durante o desenvolvimento, `.env.development` aponta somente para o projeto local `demo-receitas`.
+- `.env.test` reserva a mesma fronteira para testes explícitos com emuladores; testes unitários usam fakes.
+- Produção recebe a configuração pública do app web Firebase durante o build. `VITE_USE_FIREBASE_EMULATORS` precisa ser `false`.
+- Chaves Gemini, Stripe e de webhook nunca entram no build. Elas pertencem ao Secret Manager e às Cloud Functions.
+
+Configuração ausente ou incoerente não derruba a página: o shell mostra quais nomes de variável precisam de revisão, sem imprimir seus valores.
+
+## PWA e Hosting
+
+`vite-plugin-pwa` gera o manifesto e o service worker durante `npm run build:bundle`. O cache contém apenas o shell estático; estratégias offline de dados compartilhados pertencem à fase de colaboração. `firebase.json` prepara o diretório `dist` e o fallback de rotas para o Firebase Hosting, mas a publicação exige um projeto real escolhido explicitamente.
 
 ## Smoke Test
 

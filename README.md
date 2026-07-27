@@ -1,39 +1,19 @@
 # Receitas
 
-Template de projeto front-end em React + TypeScript + Vite, pensado para pessoas que constroem interfaces com a ajuda de agentes de código. Vem com organização de pastas, padrões de qualidade e instruções para agentes já prontos.
+PWA colaborativa para grupos criarem receitas, reunirem ingredientes e acompanharem o preparo em tempo real. O projeto usa React, TypeScript, Vite e Firebase.
 
 ## Objetivo
 
-Dar um ponto de partida seguro e organizado para criar aplicações web simples. Você descreve o que quer, o agente implementa seguindo as regras deste template, e você valida com um único comando.
+Permitir que um grupo acompanhe, em um único lugar, o que precisa comprar, o que já foi preparado e quando a receita está pronta para comer.
 
-## Quando usar
-
-Indicado para:
-
-- Ferramentas internas simples
-- Dashboards leves
-- Formulários
-- Protótipos
-- Páginas de consulta
-- CRUD com dados locais (no navegador)
-- Demonstrações
-
-## Quando NÃO usar (versão 1)
-
-- Aplicativos móveis ou desktop nativos
-- Backends complexos
-- Microsserviços
-- Sistemas financeiros ou com dados sensíveis
-- Autenticação real de usuários
-- Infraestrutura de produção crítica
-- Qualquer sistema de alta criticidade
+O escopo completo e as decisões aprovadas estão no [PRD](docs/prd.md); a execução incremental está no [roadmap](docs/tasks/README.md).
 
 ## Pré-requisitos
 
 - Node.js 22 (o arquivo `.nvmrc` já indica a versão; com `nvm`, rode `nvm use`)
 - npm (vem junto com o Node)
 - git
-- Um agente de código (ex.: Claude Code)
+- Java 21 ou mais recente para os emuladores de Firestore e Storage
 
 ## Criar um novo projeto a partir do template
 
@@ -84,7 +64,24 @@ npm install
 npm run dev
 ```
 
-O Vite mostra no terminal o endereço local (algo como `http://localhost:5173`).
+O desenvolvimento usa automaticamente o projeto fictício `demo-receitas`, definido em `.env.development`. Em outro terminal, inicie Auth, Firestore, Storage, Functions e a interface da Emulator Suite:
+
+```bash
+npm run emulators
+```
+
+O app fica normalmente em `http://localhost:5173` e a interface dos emuladores em `http://localhost:4000`. Nenhuma conta Firebase real é necessária para a fase de fundação.
+
+Para conectar um projeto Firebase real, copie `.env.example` para `.env.local` e use a configuração pública do app web. Não coloque chaves Gemini, Stripe ou outros segredos em variáveis `VITE_`; veja [Integrações e APIs](docs/integrations.md).
+
+## Dependências da fundação
+
+| Dependência                 | Uso                                                          |
+| --------------------------- | ------------------------------------------------------------ |
+| `firebase`                  | SDK modular de Auth, Firestore, Storage e callable Functions |
+| `firebase-tools`            | Emulator Suite e futura publicação no Firebase               |
+| `vite-plugin-pwa`           | Manifesto, service worker e shell instalável                 |
+| `@material-symbols/svg-400` | Ícones Material importados individualmente                   |
 
 ## Validação
 
@@ -101,6 +98,8 @@ Esse comando executa, em sequência: verificação das skills, arquitetura e doc
 | Comando                                         | O que faz                                                           |
 | ----------------------------------------------- | ------------------------------------------------------------------- |
 | `npm run dev`                                   | Sobe o servidor de desenvolvimento com recarga automática           |
+| `npm run emulators`                             | Sobe a suíte Firebase local no projeto seguro `demo-receitas`       |
+| `npm run emulators:test`                        | Executa os testes com a suíte Firebase local ativa                  |
 | `npm run build`                                 | Gera a versão de produção                                           |
 | `npm run lint`                                  | Verifica problemas de código com ESLint                             |
 | `npm run check:architecture`                    | Impede imports que atravessam as fronteiras das features            |
@@ -125,7 +124,7 @@ Esse comando executa, em sequência: verificação das skills, arquitetura e doc
 src/
 ├── app/          # composição geral (providers, rotas, layout) — sem regra de negócio
 ├── features/     # cada capacidade do produto em sua pasta
-│   └── notes/    # demonstração canônica; removida por --remove-example
+│   └── ...       # capacidades do produto, adicionadas por fase
 ├── shared/       # reutilizável e neutro (components, hooks, lib, styles, types)
 ├── test/         # setup.ts e render.tsx
 └── main.tsx
@@ -161,9 +160,9 @@ Regras de arquitetura em [docs/architecture.md](docs/architecture.md).
 
 Decisões relevantes de arquitetura ou tecnologia viram um ADR (Architecture Decision Record) em `docs/decisions/`. Use o formato do primeiro registro, [0001-initial-architecture.md](docs/decisions/0001-initial-architecture.md), como modelo.
 
-## Limitações conhecidas
+## Limitações atuais
 
-- Sem backend: os dados vivem no navegador ou vêm de APIs externas.
-- Sem autenticação real nem armazenamento seguro de segredos — tudo no front-end é público.
-- Sem gerenciador global de estado por padrão.
-- Voltado a aplicações simples; não substitui projetos de alta criticidade.
+- A fase 1 entrega somente a fundação; login, grupos, receitas e preparo ainda não foram implementados.
+- As regras iniciais de Firestore e Storage negam todo acesso até que a autorização seja criada e testada.
+- Segredos existem apenas no ambiente das Cloud Functions/Secret Manager; tudo no front-end é público.
+- Não há gerenciador global de estado por padrão.

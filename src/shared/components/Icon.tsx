@@ -1,0 +1,58 @@
+import type { CSSProperties, HTMLAttributes } from 'react';
+
+import arrowForward from '@material-symbols/svg-400/rounded/arrow_forward.svg';
+import checkCircle from '@material-symbols/svg-400/rounded/check_circle.svg';
+import cloudOff from '@material-symbols/svg-400/rounded/cloud_off.svg';
+import cloudSync from '@material-symbols/svg-400/rounded/cloud_sync.svg';
+import error from '@material-symbols/svg-400/rounded/error.svg';
+import group from '@material-symbols/svg-400/rounded/group.svg';
+import inbox from '@material-symbols/svg-400/rounded/inbox.svg';
+import installDesktop from '@material-symbols/svg-400/rounded/install_desktop.svg';
+import progressActivity from '@material-symbols/svg-400/rounded/progress_activity.svg';
+import route from '@material-symbols/svg-400/rounded/route.svg';
+import skillet from '@material-symbols/svg-400/rounded/skillet.svg';
+import soupKitchen from '@material-symbols/svg-400/rounded/soup_kitchen.svg';
+
+import styles from './Icon.module.css';
+
+const icons = {
+  arrow_forward: arrowForward,
+  check_circle: checkCircle,
+  cloud_off: cloudOff,
+  cloud_sync: cloudSync,
+  error,
+  group,
+  inbox,
+  install_desktop: installDesktop,
+  progress_activity: progressActivity,
+  route,
+  skillet,
+  soup_kitchen: soupKitchen,
+} as const;
+
+export type IconName = keyof typeof icons;
+
+export interface IconProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
+  label?: string;
+  name: IconName;
+  size?: 'small' | 'medium' | 'large';
+}
+
+export function Icon({ label, name, size = 'medium', className, style, ...rest }: IconProps) {
+  const classes = [styles.icon, styles[size], className].filter(Boolean).join(' ');
+  const iconStyle = {
+    ...style,
+    '--icon-source': `url("${icons[name]}")`,
+  } as CSSProperties;
+
+  return (
+    <span
+      className={classes}
+      style={iconStyle}
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+      {...rest}
+    />
+  );
+}

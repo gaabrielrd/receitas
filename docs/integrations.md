@@ -1,6 +1,6 @@
 # Integrações e APIs
 
-Como consumir dados externos com segurança neste template.
+Como o Receitas acessa serviços externos sem levar segredos para o navegador.
 
 ## Consumo de APIs
 
@@ -8,26 +8,35 @@ Todo acesso a uma API passa por um **serviço** dentro da feature (`features/<no
 
 Prefira o `fetch` nativo. Só adote uma biblioteca de requisições se houver necessidade real (e registre a decisão em um ADR).
 
-## Variáveis de ambiente
+## Firebase no cliente
+
+`AppProviders`, em `src/app/providers`, inicializa os clientes de Authentication, Firestore, Storage e callable Functions. As features recebem esses clientes por injeção e mantêm suas operações de domínio em `features/<nome>/services/`; componentes não importam o SDK para executar consultas diretamente.
+
+Testes substituem toda a composição por `createFakeAppServices`, sem rede nem emuladores. Testes de regras e integração poderão usar `npm run emulators:test` quando uma feature realmente precisar da implementação Firebase.
+
+## Variáveis públicas
 
 - No Vite, apenas variáveis com prefixo `VITE_` são expostas ao código do cliente.
 - Documente as variáveis necessárias em `.env.example`.
-- Crie um `.env.local` para os valores do seu ambiente.
+- Desenvolvimento e teste usam projetos fictícios `demo-*` e a Emulator Suite.
+- Para um projeto gerenciado, crie `.env.local` a partir de `.env.example`.
 - **Nunca** faça commit de `.env` ou `.env.local`.
 
-Exemplo em `.env.example`:
-
-```
-# VITE_API_BASE_URL=https://api.exemplo.com
-```
+A configuração do app web Firebase — inclusive `apiKey`, `projectId` e `appId` — identifica o projeto, mas não autoriza acesso. Ela é pública e protegida por Authentication, Security Rules e, em fase futura, App Check.
 
 ## Segredos: proibido no front-end
 
 Tudo que vai para o navegador entra no bundle e é **público**. Qualquer pessoa consegue ler. Por isso:
 
 - Não coloque chaves de API secretas, senhas ou tokens no código nem em variáveis `VITE_`.
-- Segredos só existem em servidores, que este template não inclui.
-- Se uma integração exige um segredo, ela precisa de um backend intermediário — fora do escopo da versão 1.
+- `GEMINI_API_KEY`, chaves secretas Stripe e segredos de webhook pertencem ao Secret Manager e ao runtime de Cloud Functions.
+- O retorno do Checkout e qualquer valor enviado pelo cliente nunca são fonte de autorização ou concessão de plano.
+
+## Emulator Suite
+
+`npm run emulators` inicia Auth (9099), Functions (5001), Firestore (8080), Storage (9199) e a interface local (4000) com o projeto reservado `demo-receitas`. `.env.development` liga o SDK a esses endereços. O modo de produção rejeita explicitamente `VITE_USE_FIREBASE_EMULATORS=true`.
+
+As regras iniciais negam toda leitura e escrita. Cada feature futura deve abrir somente os caminhos necessários, cobrir as regras com testes e preservar o isolamento por grupo.
 
 ## CORS
 
