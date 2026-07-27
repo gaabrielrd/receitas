@@ -24,6 +24,18 @@ A feature `themes` observa e grava `themeId` no mesmo perfil, sempre por meio de
 
 O seletor aplica uma prévia local enquanto a escrita está pendente. A implementação Firebase ignora snapshots com gravações locais ainda não confirmadas; depois da confirmação do servidor, listeners propagam a escolha para outras abas ou dispositivos. Uma falha restaura o último tema confirmado e mostra uma mensagem na interface.
 
+## Grupos e convites
+
+`GroupsService` mantém Firestore e callable Functions fora dos componentes. Listeners leem os resumos pessoais em `profiles/{uid}/groups`, participantes em `groups/{groupId}/members` e, somente para a proprietária, convites em `groups/{groupId}/invitations`. A participação do grupo é a fonte de autorização; o resumo pessoal existe apenas para listar grupos sem consultar dados de terceiros.
+
+As Functions `groupCreate`, `groupRename`, `groupInvitationCreate`, `groupInvitationRevoke`, `groupInvitationAccept`, `groupMemberRemove`, `groupOwnershipTransfer` e `groupLeave` exigem Authentication e App Check. Elas validam a proprietária no servidor e usam transações para manter grupo, participantes e resumos pessoais coerentes. O código compartilhável combina o identificador do grupo com um token aleatório de 144 bits, não previsível e válido por sete dias.
+
+## Receitas e imagens
+
+`RecipesService` observa `groups/{groupId}/recipes` e encapsula transações do Firestore e objetos do Storage. Uma receita versão 1 guarda nome, porções opcionais, ingredientes e etapas ordenados, autoria, imagem opcional, revisão e horários. Na edição, o serviço compara `expectedRevision` com a revisão atual; qualquer diferença gera `recipes/conflict` com a versão remota e preserva o formulário local para decisão da pessoa.
+
+Uploads manuais aceitam somente `image/jpeg`, `image/png` ou `image/webp` de até 5 MiB, limite conferido no formulário, no serviço e nas Storage Rules. Uma imagem nova é enviada antes da transação e removida se a gravação falhar. Depois de substituir, remover ou excluir a receita, a referência antiga é apagada; se essa limpeza secundária falhar, o resultado principal continua confirmado e a interface mostra um aviso operacional.
+
 Antes de usar um projeto gerenciado:
 
 1. habilite Google em **Authentication > Sign-in method**;
@@ -56,7 +68,7 @@ Tudo que vai para o navegador entra no bundle e é **público**. Qualquer pessoa
 
 `npm run emulators` inicia Auth (9099), Functions (5001), Firestore (8080), Storage (9199) e a interface local (4000) com o projeto reservado `demo-receitas`. `.env.emulator` liga o SDK a esses endereços quando o app roda com `npm run dev:emulator`. O modo de produção rejeita explicitamente `VITE_USE_FIREBASE_EMULATORS=true`.
 
-As regras permitem somente que uma pessoa autenticada leia e mantenha seu próprio perfil mínimo. `themeId` aceita apenas um dos seis temas publicados. Todos os outros caminhos continuam negados. Cada feature futura deve abrir somente os caminhos necessários, cobrir as regras com testes e preservar o isolamento por grupo.
+As regras permitem que uma pessoa autenticada mantenha seu perfil mínimo, leia sua lista pessoal e leia grupos dos quais participa. `themeId` aceita apenas um dos seis temas publicados. Convites são visíveis somente à proprietária e todas as mutações de grupo são negadas ao cliente, pois passam pelas Functions. Receitas podem ser lidas e editadas por participantes, exigem revisão crescente e só podem ser excluídas pelo autor. O Storage usa a mesma participação para leitura e upload de imagens válidas. Os demais caminhos continuam negados.
 
 ## CORS
 

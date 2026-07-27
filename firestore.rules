@@ -6,6 +6,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function belongsTo(groupId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function owns(groupId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+    }
+
     function validProfile(userId) {
       return request.resource.data.keys().hasOnly([
         'uid',
@@ -33,10 +43,90 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
     }
 
+    function validRecipe() {
+      return request.resource.data.keys().hasOnly([
+        'version',
+        'name',
+        'servings',
+        'ingredients',
+        'steps',
+        'authorId',
+        'authorName',
+        'revision',
+        'image',
+        'createdAt',
+        'updatedAt'
+      ])
+        && request.resource.data.version == 1
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && (request.resource.data.servings == null || (
+          request.resource.data.servings is int && request.resource.data.servings > 0
+        ))
+        && request.resource.data.ingredients is list
+        && request.resource.data.ingredients.size() > 0
+        && request.resource.data.ingredients.size() <= 100
+        && request.resource.data.steps is list
+        && request.resource.data.steps.size() > 0
+        && request.resource.data.steps.size() <= 100
+        && request.resource.data.authorId is string
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.revision is int
+        && request.resource.data.revision > 0
+        && (request.resource.data.image == null || (
+          request.resource.data.image is map
+          && request.resource.data.image.keys().hasOnly(['path', 'url', 'contentType', 'size'])
+          && request.resource.data.image.path is string
+          && request.resource.data.image.url is string
+          && request.resource.data.image.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.image.size is int
+          && request.resource.data.image.size <= 5 * 1024 * 1024
+        ))
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+    }
+
     match /profiles/{userId} {
       allow read: if signedInAs(userId);
       allow create, update: if signedInAs(userId) && validProfile(userId);
       allow delete: if false;
+
+      match /groups/{groupId} {
+        allow read: if signedInAs(userId);
+        allow write: if false;
+      }
+    }
+
+    match /groups/{groupId} {
+      allow read: if belongsTo(groupId);
+      allow write: if false;
+
+      match /members/{memberId} {
+        allow read: if belongsTo(groupId);
+        allow write: if false;
+      }
+
+      match /invitations/{invitationId} {
+        allow read: if owns(groupId);
+        allow write: if false;
+      }
+
+      match /recipes/{recipeId} {
+        allow read: if belongsTo(groupId);
+        allow create: if belongsTo(groupId)
+          && validRecipe()
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.revision == 1;
+        allow update: if belongsTo(groupId)
+          && validRecipe()
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.authorName == resource.data.authorName
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.revision == resource.data.revision + 1;
+        allow delete: if belongsTo(groupId) && resource.data.authorId == request.auth.uid;
+      }
     }
 
     match /{document=**} {

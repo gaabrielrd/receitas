@@ -1,0 +1,568 @@
+import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+
+import { useAuth } from '@/features/auth';
+import { useGroups } from '@/features/groups';
+import { Button, Icon, StatusView } from '@/shared/components';
+
+import {
+  createRecipeDraft,
+  hasRecipeErrors,
+  validateRecipe,
+  validateRecipeImage,
+  type Recipe,
+  type RecipeDraft,
+  type RecipeIngredient,
+  type RecipeStep,
+  type RecipeValidationErrors,
+} from '../model';
+import { useRecipes } from '../recipesContext';
+import type { RecipeImageChange } from '../services';
+import styles from './RecipesPage.module.css';
+
+function draftFrom(recipe: Recipe): RecipeDraft {
+  return {
+    name: recipe.name,
+    servings: recipe.servings,
+    ingredients: recipe.ingredients.map((ingredient) => ({ ...ingredient })),
+    steps: recipe.steps.map((step) => ({ ...step })),
+  };
+}
+
+function move<T>(items: readonly T[], index: number, direction: -1 | 1) {
+  const destination = index + direction;
+  if (destination < 0 || destination >= items.length) return [...items];
+  const next = [...items];
+  [next[index], next[destination]] = [next[destination]!, next[index]!];
+  return next;
+}
+
+function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () => void }) {
+  const { conflict, error, save, status } = useRecipes();
+  const [baseRecipe, setBaseRecipe] = useState(recipe);
+  const [draft, setDraft] = useState<RecipeDraft>(() =>
+    recipe ? draftFrom(recipe) : createRecipeDraft(),
+  );
+  const [errors, setErrors] = useState<RecipeValidationErrors>({});
+  const [imageChange, setImageChange] = useState<RecipeImageChange>({ type: 'keep' });
+  const [imageIssue, setImageIssue] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function updateIngredient(id: string, patch: Partial<RecipeIngredient>) {
+    setDraft((current) => ({
+      ...current,
+      ingredients: current.ingredients.map((item) =>
+        item.id === id ? { ...item, ...patch } : item,
+      ),
+    }));
+  }
+
+  function updateStep(id: string, patch: Partial<RecipeStep>) {
+    setDraft((current) => ({
+      ...current,
+      steps: current.steps.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }));
+  }
+
+  function selectImage(file: File | undefined) {
+    if (!file) return;
+    const issue = validateRecipeImage(file);
+    setImageIssue(issue);
+    if (!issue) setImageChange({ type: 'replace', file });
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const nextErrors = validateRecipe(draft);
+    setErrors(nextErrors);
+    if (hasRecipeErrors(nextErrors) || imageIssue) {
+      queueMicrotask(() =>
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
+    try {
+      await save(draft, baseRecipe, imageChange);
+      onClose();
+    } catch {
+      // Mantém formulário e arquivo escolhidos para recuperação ou revisão do conflito.
+    }
+  }
+
+  function loadConflict() {
+    if (!conflict) return;
+    setBaseRecipe(conflict);
+    setDraft(draftFrom(conflict));
+    setImageChange({ type: 'keep' });
+    setErrors({});
+  }
+
+  return (
+    <form
+      ref={formRef}
+      className={styles.editor}
+      onSubmit={(event) => void submit(event)}
+      noValidate
+    >
+      <header className={styles.editorHeader}>
+        <div>
+          <p className={styles.eyebrow}>{baseRecipe ? 'Editar receita' : 'Nova receita'}</p>
+          <h1>{baseRecipe ? baseRecipe.name : 'Anote o que vamos cozinhar'}</h1>
+        </div>
+        <Button variant="secondary" onClick={onClose}>
+          Fechar
+        </Button>
+      </header>
+
+      {error ? (
+        <div className={styles.feedback} role="alert">
+          <span>{error}</span>
+          {conflict ? (
+            <Button variant="secondary" onClick={loadConflict}>
+              Carregar versão atual
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className={styles.primaryFields}>
+        <label>
+          <span>Nome da receita</span>
+          <input
+            name="recipe-name"
+            aria-label="Nome da receita"
+            value={draft.name}
+            maxLength={120}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? 'recipe-name-error' : undefined}
+            onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          />
+          {errors.name ? <small id="recipe-name-error">{errors.name}</small> : null}
+        </label>
+        <label>
+          <span>Porções (opcional)</span>
+          <input
+            name="recipe-servings"
+            type="number"
+            min="1"
+            step="1"
+            value={draft.servings ?? ''}
+            aria-invalid={Boolean(errors.servings)}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                servings: event.target.value ? Number(event.target.value) : null,
+              })
+            }
+          />
+          {errors.servings ? <small>{errors.servings}</small> : null}
+        </label>
+      </div>
+
+      <fieldset className={styles.dynamicSection}>
+        <legend>Ingredientes</legend>
+        <p>Quantidade e unidade são opcionais; a ordem será preservada.</p>
+        {errors.ingredients?._list ? <small>{errors.ingredients._list}</small> : null}
+        <ol>
+          {draft.ingredients.map((ingredient, index) => (
+            <li key={ingredient.id}>
+              <span className={styles.order}>{String(index + 1).padStart(2, '0')}</span>
+              <label className={styles.ingredientName}>
+                <span>Ingrediente {index + 1}</span>
+                <input
+                  value={ingredient.name}
+                  aria-label={`Ingrediente ${index + 1}`}
+                  aria-invalid={Boolean(errors.ingredients?.[ingredient.id])}
+                  onChange={(event) =>
+                    updateIngredient(ingredient.id, { name: event.target.value })
+                  }
+                />
+                {errors.ingredients?.[ingredient.id] ? (
+                  <small>{errors.ingredients[ingredient.id]}</small>
+                ) : null}
+              </label>
+              <label>
+                <span>Quantidade</span>
+                <input
+                  value={ingredient.quantity}
+                  onChange={(event) =>
+                    updateIngredient(ingredient.id, { quantity: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                <span>Unidade</span>
+                <input
+                  value={ingredient.unit}
+                  onChange={(event) =>
+                    updateIngredient(ingredient.id, { unit: event.target.value })
+                  }
+                />
+              </label>
+              <div className={styles.rowActions} aria-label={`Ordenar ingrediente ${index + 1}`}>
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() =>
+                    setDraft({ ...draft, ingredients: move(draft.ingredients, index, -1) })
+                  }
+                  aria-label="Mover ingrediente para cima"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  disabled={index === draft.ingredients.length - 1}
+                  onClick={() =>
+                    setDraft({ ...draft, ingredients: move(draft.ingredients, index, 1) })
+                  }
+                  aria-label="Mover ingrediente para baixo"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      ingredients: draft.ingredients.filter((item) => item.id !== ingredient.id),
+                    })
+                  }
+                  aria-label="Remover ingrediente"
+                >
+                  Remover
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            setDraft({
+              ...draft,
+              ingredients: [
+                ...draft.ingredients,
+                { id: crypto.randomUUID(), name: '', quantity: '', unit: '' },
+              ],
+            })
+          }
+        >
+          Adicionar ingrediente
+        </Button>
+      </fieldset>
+
+      <fieldset className={styles.dynamicSection}>
+        <legend>Etapas</legend>
+        <p>A duração é opcional e serve como referência para o preparo.</p>
+        {errors.steps?._list ? <small>{errors.steps._list}</small> : null}
+        <ol>
+          {draft.steps.map((step, index) => (
+            <li key={step.id} className={styles.stepRow}>
+              <span className={styles.order}>{String(index + 1).padStart(2, '0')}</span>
+              <label className={styles.stepInstruction}>
+                <span>Etapa {index + 1}</span>
+                <textarea
+                  rows={2}
+                  value={step.instruction}
+                  aria-label={`Etapa ${index + 1}`}
+                  aria-invalid={Boolean(errors.steps?.[step.id])}
+                  onChange={(event) => updateStep(step.id, { instruction: event.target.value })}
+                />
+                {errors.steps?.[step.id] ? <small>{errors.steps[step.id]}</small> : null}
+              </label>
+              <label>
+                <span>Minutos</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={step.durationMinutes ?? ''}
+                  onChange={(event) =>
+                    updateStep(step.id, {
+                      durationMinutes: event.target.value ? Number(event.target.value) : null,
+                    })
+                  }
+                />
+              </label>
+              <div className={styles.rowActions} aria-label={`Ordenar etapa ${index + 1}`}>
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => setDraft({ ...draft, steps: move(draft.steps, index, -1) })}
+                  aria-label="Mover etapa para cima"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  disabled={index === draft.steps.length - 1}
+                  onClick={() => setDraft({ ...draft, steps: move(draft.steps, index, 1) })}
+                  aria-label="Mover etapa para baixo"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({ ...draft, steps: draft.steps.filter((item) => item.id !== step.id) })
+                  }
+                  aria-label="Remover etapa"
+                >
+                  Remover
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            setDraft({
+              ...draft,
+              steps: [
+                ...draft.steps,
+                { id: crypto.randomUUID(), instruction: '', durationMinutes: null },
+              ],
+            })
+          }
+        >
+          Adicionar etapa
+        </Button>
+      </fieldset>
+
+      <fieldset className={styles.imageSection}>
+        <legend>Imagem (opcional)</legend>
+        {baseRecipe?.image && imageChange.type === 'keep' ? (
+          <img src={baseRecipe.image.url} alt={`Imagem atual de ${baseRecipe.name}`} />
+        ) : null}
+        <label>
+          <span>JPEG, PNG ou WebP de até 5 MiB</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-invalid={Boolean(imageIssue)}
+            onChange={(event) => selectImage(event.target.files?.[0])}
+          />
+        </label>
+        {imageChange.type === 'replace' ? (
+          <p role="status">Nova imagem: {imageChange.file.name}</p>
+        ) : null}
+        {imageIssue ? <small role="alert">{imageIssue}</small> : null}
+        {baseRecipe?.image && imageChange.type !== 'remove' ? (
+          <Button variant="secondary" onClick={() => setImageChange({ type: 'remove' })}>
+            Remover imagem
+          </Button>
+        ) : null}
+      </fieldset>
+
+      <footer className={styles.editorFooter}>
+        <span>
+          {status === 'saving' ? 'Salvando com segurança…' : 'A ordem atual será mantida.'}
+        </span>
+        <Button type="submit" disabled={status === 'saving'}>
+          {baseRecipe ? 'Salvar alterações' : 'Criar receita'}
+        </Button>
+      </footer>
+    </form>
+  );
+}
+
+function RecipeDetail({
+  recipe,
+  onEdit,
+  onClose,
+}: {
+  recipe: Recipe;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const { session } = useAuth();
+  const { remove, status } = useRecipes();
+  const canDelete = session.status === 'authenticated' && recipe.authorId === session.profile.uid;
+
+  async function confirmDelete() {
+    if (!window.confirm(`Excluir a receita “${recipe.name}”?`)) return;
+    try {
+      await remove(recipe);
+      onClose();
+    } catch {
+      // A tela global mantém o erro observável.
+    }
+  }
+
+  return (
+    <article className={styles.detail}>
+      {recipe.image ? (
+        <img className={styles.detailImage} src={recipe.image.url} alt={`Foto de ${recipe.name}`} />
+      ) : (
+        <div className={styles.imagePlaceholder} aria-hidden="true">
+          <Icon name="skillet" size="large" />
+        </div>
+      )}
+      <header>
+        <div>
+          <p className={styles.eyebrow}>Receita do grupo</p>
+          <h1>{recipe.name}</h1>
+          <p>
+            {recipe.servings ? `${recipe.servings} porções · ` : ''}Criada por {recipe.authorName}
+          </p>
+        </div>
+        <div className={styles.detailActions}>
+          <Button variant="secondary" onClick={onClose}>
+            Voltar
+          </Button>
+          <Button onClick={onEdit}>Editar</Button>
+          {canDelete ? (
+            <Button
+              variant="secondary"
+              disabled={status === 'saving'}
+              onClick={() => void confirmDelete()}
+            >
+              Excluir
+            </Button>
+          ) : null}
+        </div>
+      </header>
+      <div className={styles.recipeColumns}>
+        <section>
+          <h2>Ingredientes</h2>
+          <ul>
+            {recipe.ingredients.map((ingredient) => (
+              <li key={ingredient.id}>
+                <span>{[ingredient.quantity, ingredient.unit].filter(Boolean).join(' ')}</span>
+                <strong>{ingredient.name}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>Preparo</h2>
+          <ol>
+            {recipe.steps.map((step) => (
+              <li key={step.id}>
+                <span>{step.instruction}</span>
+                {step.durationMinutes ? <small>{step.durationMinutes} min</small> : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </article>
+  );
+}
+
+export function RecipesPage() {
+  const { groups, selectedGroup, selectGroup } = useGroups();
+  const { clearFeedback, error, recipes, status, warning } = useRecipes();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const selectedRecipe = recipes.find((recipe) => recipe.id === selectedId) ?? null;
+
+  if (!selectedGroup) {
+    return (
+      <StatusView
+        kind="empty"
+        title="Crie uma cozinha primeiro"
+        description="Toda receita pertence a um grupo privado."
+      >
+        <Link to="/app">Ir para grupos</Link>
+      </StatusView>
+    );
+  }
+
+  if (editing) {
+    return (
+      <RecipeEditor
+        recipe={selectedRecipe}
+        onClose={() => {
+          setEditing(false);
+          clearFeedback();
+        }}
+      />
+    );
+  }
+
+  if (selectedRecipe) {
+    return (
+      <RecipeDetail
+        recipe={selectedRecipe}
+        onEdit={() => setEditing(true)}
+        onClose={() => setSelectedId(null)}
+      />
+    );
+  }
+
+  return (
+    <section className={styles.page}>
+      <header className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>Acervo privado</p>
+          <h1>Receitas de {selectedGroup.name}</h1>
+          <p>Ingredientes e etapas na ordem certa, disponíveis para todo o grupo.</p>
+        </div>
+        <div className={styles.headerActions}>
+          <label>
+            <span>Grupo</span>
+            <select value={selectedGroup.id} onChange={(event) => selectGroup(event.target.value)}>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button onClick={() => setEditing(true)}>Nova receita</Button>
+        </div>
+      </header>
+
+      {error || warning ? (
+        <div className={styles.feedback} role={error ? 'alert' : 'status'}>
+          {error ?? warning}
+          <button type="button" onClick={clearFeedback}>
+            Fechar
+          </button>
+        </div>
+      ) : null}
+
+      {status === 'loading' ? (
+        <StatusView
+          kind="loading"
+          title="Abrindo o caderno"
+          description="Carregando as receitas deste grupo."
+        />
+      ) : recipes.length === 0 ? (
+        <div className={styles.emptyRecipes}>
+          <span>01</span>
+          <h2>Comece pela receita que reúne todo mundo.</h2>
+          <p>Você pode adicionar a imagem depois sem perder os outros campos.</p>
+          <Button onClick={() => setEditing(true)}>Criar primeira receita</Button>
+        </div>
+      ) : (
+        <ul className={styles.recipeList}>
+          {recipes.map((recipe, index) => (
+            <li key={recipe.id} style={{ '--recipe-index': index } as CSSProperties}>
+              <button type="button" onClick={() => setSelectedId(recipe.id)}>
+                {recipe.image ? (
+                  <img src={recipe.image.url} alt="" />
+                ) : (
+                  <span className={styles.listIndex}>{String(index + 1).padStart(2, '0')}</span>
+                )}
+                <span className={styles.recipeIdentity}>
+                  <strong>{recipe.name}</strong>
+                  <small>
+                    {recipe.ingredients.length} ingredientes · {recipe.steps.length} etapas
+                  </small>
+                </span>
+                <span className={styles.recipeMeta}>
+                  {recipe.servings ? `${recipe.servings} porções` : 'Porções livres'}
+                </span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

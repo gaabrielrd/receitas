@@ -4,8 +4,9 @@ import { App } from '@/app/App';
 import { AuthenticatedLayout } from '@/app/layouts/AuthenticatedLayout';
 import { PublicLayout } from '@/app/layouts/PublicLayout';
 import { LoginPage, RequireAnonymous, RequireAuthentication } from '@/features/auth';
+import { AcceptInvitationPage, GroupsPage } from '@/features/groups';
+import { RecipesPage } from '@/features/recipes';
 
-import { AuthenticatedPlaceholderPage } from './AuthenticatedPlaceholderPage';
 import { FoundationPage } from './FoundationPage';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -31,7 +32,11 @@ export const appRoutes: RouteObject[] = [
           {
             path: 'app',
             element: <AuthenticatedLayout />,
-            children: [{ index: true, element: <AuthenticatedPlaceholderPage /> }],
+            children: [
+              { index: true, element: <GroupsPage /> },
+              { path: 'receitas', element: <RecipesPage /> },
+              { path: 'convite/:inviteCode', element: <AcceptInvitationPage /> },
+            ],
           },
         ],
       },

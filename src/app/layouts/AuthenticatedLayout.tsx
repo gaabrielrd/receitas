@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 
 import { Icon } from '@/shared/components';
 import { AccountSummary } from '@/features/auth';
@@ -15,6 +15,12 @@ export function AuthenticatedLayout() {
         <Icon name="group" size="small" />
         Área compartilhada
       </div>
+      <nav className={styles.workspaceNav} aria-label="Navegação da área compartilhada">
+        <NavLink to="/app" end>
+          Grupos
+        </NavLink>
+        <NavLink to="/app/receitas">Receitas</NavLink>
+      </nav>
       <Outlet />
     </section>
   );

@@ -44,27 +44,27 @@ Criar a feature `groups`, documentos versionados e regras de segurança por part
 
 ## Critérios de aceite
 
-- [ ] Pessoa autenticada cria um grupo e se torna proprietária.
-- [ ] A lista mostra somente grupos dos quais a pessoa participa.
-- [ ] Convite válido permite entrada e convite expirado ou revogado é rejeitado.
-- [ ] Apenas a proprietária gerencia convites e participantes.
-- [ ] A proprietária transfere a propriedade antes de sair.
-- [ ] Regras e Functions rejeitam acesso ou mutação forjados pelo cliente.
-- [ ] Estados vazios e de erro oferecem próxima ação clara.
-- [ ] `npm run validate` passa.
+- [x] Pessoa autenticada cria um grupo e se torna proprietária.
+- [x] A lista mostra somente grupos dos quais a pessoa participa.
+- [x] Convite válido permite entrada e convite expirado ou revogado é rejeitado.
+- [x] Apenas a proprietária gerencia convites e participantes.
+- [x] A proprietária transfere a propriedade antes de sair.
+- [x] Regras e Functions rejeitam acesso ou mutação forjados pelo cliente.
+- [x] Estados vazios e de erro oferecem próxima ação clara.
+- [x] `npm run validate` passa.
 
 ## Tarefas
 
-- [ ] Gerar a feature `groups` e modelar grupo, participação e convite versionados.
-- [ ] Definir repositório Firestore e contratos de Functions.
-- [ ] Implementar regras Firestore e testes de autorização no emulador.
-- [ ] Implementar criação, listagem, seleção e renomeação.
-- [ ] Implementar geração e revogação de convite pela proprietária.
-- [ ] Implementar aceite transacional, expiração e idempotência do convite.
-- [ ] Implementar lista, remoção, transferência e saída de participantes.
-- [ ] Criar telas responsivas e acessíveis para lista e gestão do grupo.
-- [ ] Cobrir fluxos felizes, permissão negada, convite inválido e concorrência.
-- [ ] Documentar modelo e validar.
+- [x] Gerar a feature `groups` e modelar grupo, participação e convite versionados.
+- [x] Definir repositório Firestore e contratos de Functions.
+- [x] Implementar regras Firestore e testes de autorização no emulador.
+- [x] Implementar criação, listagem, seleção e renomeação.
+- [x] Implementar geração e revogação de convite pela proprietária.
+- [x] Implementar aceite transacional, expiração e idempotência do convite.
+- [x] Implementar lista, remoção, transferência e saída de participantes.
+- [x] Criar telas responsivas e acessíveis para lista e gestão do grupo.
+- [x] Cobrir fluxos felizes, permissão negada, convite inválido e concorrência.
+- [x] Documentar modelo e validar.
 
 ## Riscos
 

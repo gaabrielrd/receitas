@@ -7,7 +7,8 @@
     "node": "22"
   },
   "scripts": {
-    "typecheck": "node --check index.js"
+    "test": "node --test *.test.js",
+    "typecheck": "node --check index.js && node --check groups.js"
   },
   "dependencies": {
     "firebase-admin": "^14.2.0",

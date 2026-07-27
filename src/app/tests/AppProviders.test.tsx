@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 
 import { FakeAuthService } from '@/features/auth';
+import { FakeGroupsService } from '@/features/groups';
+import { FakeRecipesService } from '@/features/recipes';
 import { FakeThemePreferencesService } from '@/features/themes';
 
 import { AppProviders, useAppServices } from '../providers';
@@ -30,6 +32,8 @@ describe('AppProviders', () => {
     render(
       <AppProviders
         authService={new FakeAuthService()}
+        groupsService={new FakeGroupsService()}
+        recipesService={new FakeRecipesService()}
         services={createFakeAppServices()}
         themePreferencesService={new FakeThemePreferencesService()}
       >

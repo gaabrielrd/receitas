@@ -4,6 +4,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
 import { AppProviders } from '@/app/providers';
 import { FakeAuthService, type AuthProfile } from '@/features/auth';
+import { FakeGroupsService } from '@/features/groups';
+import { FakeRecipesService } from '@/features/recipes';
 import { FakeThemePreferencesService } from '@/features/themes';
 import { createFakeAppServices } from '@/test/fakes';
 
@@ -25,6 +27,8 @@ function renderRoute(route = '/', initialProfile: AuthProfile | null = null) {
     ...render(
       <AppProviders
         authService={authService}
+        groupsService={new FakeGroupsService()}
+        recipesService={new FakeRecipesService()}
         services={createFakeAppServices()}
         themePreferencesService={new FakeThemePreferencesService()}
       >
@@ -54,7 +58,7 @@ describe('App', () => {
     expect(await screen.findByLabelText('Área compartilhada')).toBeInTheDocument();
     expect(screen.getByText('Ana Cozinha')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Você já está na sua cozinha' }),
+      await screen.findByRole('heading', { name: 'Reúna quem vai cozinhar' }),
     ).toBeInTheDocument();
   });
 

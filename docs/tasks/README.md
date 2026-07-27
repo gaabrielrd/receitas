@@ -18,8 +18,8 @@ Este diretório transforma o [PRD](../prd.md) em entregas incrementais. Cada fas
 | ----- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- | --------- |
 | 01    | [Fundação técnica](01-fundacao-tecnica.md)                             | Shell navegável, contratos Firebase, emuladores e base PWA             | Nenhuma    | Concluída |
 | 02    | [Autenticação](02-autenticacao.md)                                     | Login Google e rotas privadas                                          | 01         | Concluída |
-| 03    | [Grupos privados](03-grupos-privados.md)                               | Criar, acessar e administrar grupos e convites                         | 02         | Planejada |
-| 04    | [Receitas manuais](04-receitas-manuais.md)                             | Criar, editar, consultar e excluir receitas com imagem enviada         | 03         | Planejada |
+| 03    | [Grupos privados](03-grupos-privados.md)                               | Criar, acessar e administrar grupos e convites                         | 02         | Concluída |
+| 04    | [Receitas manuais](04-receitas-manuais.md)                             | Criar, editar, consultar e excluir receitas com imagem enviada         | 03         | Concluída |
 | 05    | [Sessões de preparo](05-sessoes-de-preparo.md)                         | Iniciar, acompanhar, concluir, reabrir e consultar preparos            | 04         | Planejada |
 | 06    | [Colaboração e offline](06-colaboracao-e-offline.md)                   | Atualização em tempo real, toasts, conflitos e sincronização offline   | 05         | Planejada |
 | 07    | [IA e cotas](07-ia-e-cotas.md)                                         | Gerar receitas e imagens com cotas Free protegidas no servidor         | 06         | Planejada |

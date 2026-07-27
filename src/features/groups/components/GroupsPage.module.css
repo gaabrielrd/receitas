@@ -1,0 +1,432 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+  padding-block: 1.5rem 4rem;
+}
+
+.errorBanner {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-small);
+  animation: reveal 160ms ease-out;
+}
+
+.errorBanner button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.sidebar {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.sidebarHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebarHeading div {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sidebarHeading span,
+.sidebarHeading strong {
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.groupButton,
+.activeGroup {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  color: var(--color-ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.groupButton:hover {
+  background: var(--color-surface-muted);
+  transform: translateX(2px);
+}
+
+.activeGroup {
+  background: var(--color-accent-soft);
+  border-left-color: var(--color-accent-strong);
+}
+
+.groupButton small,
+.activeGroup small {
+  color: var(--color-muted);
+}
+
+.createForm,
+.joinForm,
+.renameForm {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.createForm,
+.joinForm {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.createForm label,
+.joinForm label,
+.renameForm label {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.inlineField {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.inlineField input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.75rem 0.85rem;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.fieldError,
+.successMessage,
+.helpText {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.fieldError {
+  color: var(--color-danger);
+}
+
+.successMessage {
+  color: var(--color-success);
+}
+
+.helpText {
+  color: var(--color-muted);
+}
+
+.workspace {
+  min-width: 0;
+  animation: workspace-in 220ms ease-out;
+}
+
+.workspaceHeader {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 2rem;
+  min-height: 10rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.workspaceHeader h1,
+.emptyWorkspace h1,
+.acceptPage h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 4.8rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.workspaceHeader p:not(.eyebrow),
+.emptyWorkspace p,
+.acceptPage > p:not(.eyebrow) {
+  max-width: 34rem;
+  color: var(--color-muted);
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--color-accent-strong);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.renameForm {
+  max-width: 38rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.managementSection {
+  padding-block: 2.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  font-weight: 500;
+}
+
+.count {
+  min-width: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--color-on-accent);
+  text-align: center;
+  background: var(--color-accent-strong);
+  border-radius: 999px;
+}
+
+.memberList,
+.invitationList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memberList li,
+.invitationList li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.avatar {
+  display: grid;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  overflow: hidden;
+  color: var(--color-on-accent);
+  font-weight: 800;
+  background: var(--color-accent-strong);
+  border-radius: 50%;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.memberIdentity,
+.invitationList li > div:first-child {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.memberIdentity span,
+.invitationList span {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+}
+
+.memberActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.newInvitation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-small);
+  animation: reveal 160ms ease-out;
+}
+
+.newInvitation code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.leaveAction {
+  margin-top: 1.25rem;
+}
+
+.emptyNavigation {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.emptyNavigation strong {
+  color: var(--color-ink);
+}
+
+.emptyWorkspace,
+.acceptPage {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 28rem;
+  max-width: 46rem;
+}
+
+.emptyWorkspace > span {
+  margin-bottom: 1.25rem;
+  color: var(--color-accent-strong);
+}
+
+.acceptPage {
+  gap: 0.75rem;
+  padding-block: 3rem;
+}
+
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@media (max-width: 850px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+  }
+
+  .sidebar nav {
+    display: flex;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .groupButton,
+  .activeGroup {
+    min-width: 12rem;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    scroll-snap-align: start;
+  }
+
+  .activeGroup {
+    border-bottom-color: var(--color-accent-strong);
+  }
+}
+
+@media (max-width: 620px) {
+  .inlineField,
+  .workspaceHeader,
+  .memberList li,
+  .invitationList li,
+  .newInvitation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inlineField,
+  .memberActions {
+    display: grid;
+  }
+
+  .workspaceHeader h1,
+  .emptyWorkspace h1,
+  .acceptPage h1 {
+    font-size: clamp(2.2rem, 13vw, 3.5rem);
+  }
+
+  .newInvitation {
+    grid-template-columns: 1fr;
+  }
+
+  .avatar {
+    display: none;
+  }
+
+  .memberActions {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace,
+  .errorBanner,
+  .newInvitation {
+    animation: none;
+  }
+
+  .groupButton,
+  .activeGroup {
+    transition: none;
+  }
+}

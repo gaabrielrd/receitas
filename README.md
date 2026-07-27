@@ -170,8 +170,10 @@ Decisões relevantes de arquitetura ou tecnologia viram um ADR (Architecture Dec
 
 ## Limitações atuais
 
-- A fase 2 entrega login Google e sessão protegida; grupos, receitas e preparo ainda não foram implementados.
+- As fases 1 a 4 entregam fundação, login Google, temas, grupos privados e receitas manuais; sessões de preparo ainda não foram implementadas.
+- Pessoas autenticadas podem criar vários grupos, aceitar convites de sete dias e, quando proprietárias, administrar participantes e propriedade.
+- Participantes podem criar, ordenar, consultar e editar receitas, enviar imagens de até 5 MiB e excluir somente as próprias receitas.
 - Pessoas autenticadas podem escolher entre seis temas, sincronizados pelo perfil no Firestore.
-- O Firestore permite apenas que cada pessoa autenticada leia e mantenha seu perfil mínimo; os demais caminhos e todo o Storage continuam negados.
+- Firestore e Storage autorizam dados por participação no grupo; mutações administrativas passam por callable Functions e receitas usam revisão monotônica contra sobrescrita concorrente.
 - Segredos existem apenas no ambiente das Cloud Functions/Secret Manager; tudo no front-end é público.
 - Não há gerenciador global de estado por padrão.

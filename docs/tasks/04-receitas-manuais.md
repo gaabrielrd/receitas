@@ -44,27 +44,27 @@ Criar a feature `recipes` com modelo puro, repositório Firestore, adaptador Sto
 
 ## Critérios de aceite
 
-- [ ] Receita inválida não é salva e o foco vai ao primeiro erro.
-- [ ] Receita válida aparece para todos os participantes do grupo.
-- [ ] Ordem de ingredientes e etapas permanece após recarregar.
-- [ ] Imagem opcional pode ser enviada, substituída e removida sem perder o formulário.
-- [ ] Não participante não lê Firestore nem Storage do grupo.
-- [ ] Somente o autor exclui a receita.
-- [ ] Edição concorrente não sobrescreve silenciosamente a versão atual.
-- [ ] `npm run validate` passa.
+- [x] Receita inválida não é salva e o foco vai ao primeiro erro.
+- [x] Receita válida aparece para todos os participantes do grupo.
+- [x] Ordem de ingredientes e etapas permanece após recarregar.
+- [x] Imagem opcional pode ser enviada, substituída e removida sem perder o formulário.
+- [x] Não participante não lê Firestore nem Storage do grupo.
+- [x] Somente o autor exclui a receita.
+- [x] Edição concorrente não sobrescreve silenciosamente a versão atual.
+- [x] `npm run validate` passa.
 
 ## Tarefas
 
-- [ ] Gerar `recipes` e definir tipos, validação e interface pública.
-- [ ] Projetar documento versionado e revisão monotônica.
-- [ ] Implementar repositório Firestore e regras por participação/autoria.
-- [ ] Implementar adaptador Storage com validação de tipo e tamanho definida na tarefa de implementação.
-- [ ] Criar lista, detalhe e estados vazio/carregando/erro.
-- [ ] Criar formulário dinâmico com ordenação e feedback acessível.
-- [ ] Implementar salvamento transacional e experiência de conflito.
-- [ ] Implementar exclusão confirmada e limpeza da imagem relacionada.
-- [ ] Testar modelo, componentes, permissões, upload e conflito no emulador.
-- [ ] Atualizar documentação do formato e validar.
+- [x] Gerar `recipes` e definir tipos, validação e interface pública.
+- [x] Projetar documento versionado e revisão monotônica.
+- [x] Implementar repositório Firestore e regras por participação/autoria.
+- [x] Implementar adaptador Storage com validação de tipo e tamanho definida na tarefa de implementação.
+- [x] Criar lista, detalhe e estados vazio/carregando/erro.
+- [x] Criar formulário dinâmico com ordenação e feedback acessível.
+- [x] Implementar salvamento transacional e experiência de conflito.
+- [x] Implementar exclusão confirmada e limpeza da imagem relacionada.
+- [x] Testar modelo, componentes, permissões, upload e conflito no emulador.
+- [x] Atualizar documentação do formato e validar.
 
 ## Riscos
 

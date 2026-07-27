@@ -1,0 +1,467 @@
+.page,
+.editor,
+.detail {
+  padding-block: 2rem 5rem;
+  animation: page-in 220ms ease-out;
+}
+
+.pageHeader,
+.editorHeader,
+.detail > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pageHeader h1,
+.editorHeader h1,
+.detail h1 {
+  max-width: 50rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vw, 5.2rem);
+  font-weight: 500;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+
+.pageHeader p:not(.eyebrow),
+.detail header p,
+.editorHeader p:not(.eyebrow) {
+  max-width: 38rem;
+  color: var(--color-muted);
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  color: var(--color-accent-strong);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.headerActions,
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: end;
+  gap: 0.65rem;
+}
+
+.headerActions label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.headerActions select {
+  min-width: 12rem;
+  padding: 0.7rem 2rem 0.7rem 0.75rem;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 1.25rem;
+  padding: 0.85rem 1rem;
+  color: var(--color-warning-ink);
+  background: var(--color-warning-background);
+  border-radius: var(--radius-small);
+}
+
+.feedback > button:not([class]) {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.emptyRecipes {
+  display: grid;
+  justify-items: start;
+  max-width: 46rem;
+  padding-block: clamp(4rem, 12vw, 9rem);
+}
+
+.emptyRecipes > span {
+  color: var(--color-accent-strong);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.emptyRecipes h2 {
+  margin: 0.6rem 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.emptyRecipes p {
+  color: var(--color-muted);
+}
+
+.recipeList {
+  margin: 0;
+  padding: 1.5rem 0 0;
+  list-style: none;
+}
+
+.recipeList li {
+  border-bottom: 1px solid var(--color-border);
+  animation: row-in 220ms ease-out both;
+  animation-delay: calc(var(--recipe-index) * 35ms);
+}
+
+.recipeList button {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto auto;
+  gap: 1.25rem;
+  align-items: center;
+  width: 100%;
+  padding-block: 1rem;
+  color: var(--color-ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition:
+    padding 150ms ease,
+    background-color 150ms ease;
+}
+
+.recipeList button:hover {
+  padding-inline: 0.75rem;
+  background: var(--color-surface-muted);
+}
+
+.recipeList img,
+.listIndex {
+  width: 5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-small);
+}
+
+.listIndex {
+  display: grid;
+  place-items: center;
+  color: var(--color-accent-strong);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  background: var(--color-accent-soft);
+}
+
+.recipeIdentity {
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.recipeIdentity strong {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recipeIdentity small,
+.recipeMeta {
+  color: var(--color-muted);
+}
+
+.primaryFields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr);
+  gap: 1rem;
+  padding-block: 2rem;
+}
+
+.editor label,
+.imageSection label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.editor label > span,
+.imageSection label > span {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.editor input,
+.editor textarea {
+  width: 100%;
+  padding: 0.75rem 0.8rem;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.editor textarea {
+  resize: vertical;
+}
+
+.editor small {
+  color: var(--color-danger);
+}
+
+.dynamicSection,
+.imageSection {
+  margin: 0;
+  padding: 2.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dynamicSection legend,
+.imageSection legend,
+.recipeColumns h2 {
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  font-weight: 500;
+}
+
+.dynamicSection > p,
+.imageSection > p {
+  margin-top: -0.35rem;
+  color: var(--color-muted);
+}
+
+.dynamicSection ol {
+  display: grid;
+  gap: 0;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dynamicSection li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(12rem, 2fr) minmax(7rem, 0.65fr) minmax(7rem, 0.65fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding-block: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dynamicSection .stepRow {
+  grid-template-columns: 2.5rem minmax(15rem, 2fr) minmax(7rem, 0.5fr) auto;
+}
+
+.order {
+  padding-top: 1.75rem;
+  color: var(--color-accent-strong);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.rowActions {
+  display: flex;
+  gap: 0.3rem;
+  padding-top: 1.45rem;
+}
+
+.rowActions button {
+  min-height: 2.35rem;
+  padding: 0.35rem 0.55rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.rowActions button:hover:not(:disabled) {
+  color: var(--color-ink);
+  border-color: var(--color-accent-strong);
+}
+
+.rowActions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.imageSection img {
+  display: block;
+  width: min(100%, 28rem);
+  max-height: 18rem;
+  margin-bottom: 1rem;
+  object-fit: cover;
+  border-radius: var(--radius-large);
+}
+
+.imageSection label {
+  max-width: 34rem;
+}
+
+.editorFooter {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  color: var(--color-muted);
+  background: color-mix(in srgb, var(--color-background) 92%, transparent);
+  border-top: 1px solid var(--color-border);
+  backdrop-filter: blur(12px);
+}
+
+.detailImage,
+.imagePlaceholder {
+  width: 100%;
+  height: min(50vw, 32rem);
+  margin-bottom: 2rem;
+  object-fit: cover;
+  border-radius: var(--radius-large);
+}
+
+.imagePlaceholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+}
+
+.recipeColumns {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  padding-block: 2.5rem;
+}
+
+.recipeColumns ul,
+.recipeColumns ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipeColumns li {
+  display: grid;
+  gap: 0.35rem;
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recipeColumns ul li {
+  grid-template-columns: minmax(4rem, auto) 1fr;
+}
+
+.recipeColumns li > span:first-child,
+.recipeColumns small {
+  color: var(--color-muted);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 800px) {
+  .pageHeader,
+  .editorHeader,
+  .detail > header {
+    flex-direction: column;
+  }
+
+  .headerActions,
+  .detailActions {
+    width: 100%;
+    justify-content: start;
+  }
+
+  .dynamicSection li,
+  .dynamicSection .stepRow {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .dynamicSection li > label:not(.ingredientName):not(.stepInstruction),
+  .rowActions {
+    grid-column: 2;
+  }
+
+  .rowActions {
+    padding-top: 0;
+  }
+
+  .recipeColumns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .primaryFields,
+  .recipeList button {
+    grid-template-columns: 1fr;
+  }
+
+  .recipeMeta,
+  .recipeList button > span:last-child {
+    display: none;
+  }
+
+  .recipeList img,
+  .listIndex {
+    width: 100%;
+    height: 9rem;
+  }
+
+  .headerActions,
+  .detailActions,
+  .editorFooter {
+    display: grid;
+  }
+
+  .headerActions label,
+  .headerActions select {
+    width: 100%;
+  }
+
+  .editorFooter {
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .editor,
+  .detail,
+  .recipeList li {
+    animation: none;
+  }
+
+  .recipeList button {
+    transition: none;
+  }
+}
