@@ -41,24 +41,24 @@ Criar a feature `auth` com modelo de sessão, serviço Firebase, provider de ses
 
 ## Critérios de aceite
 
-- [ ] Visitante vê apenas a tela de entrada e páginas públicas.
-- [ ] Login concluído abre a área autenticada; cancelamento mantém a tela de entrada.
-- [ ] Recarregar a página preserva uma sessão válida sem piscar conteúdo privado.
-- [ ] Logout remove o acesso às rotas privadas.
-- [ ] Falhas mostram mensagem e ação para tentar novamente.
-- [ ] O fluxo funciona por teclado e leitor de tela.
-- [ ] `npm run validate` passa.
+- [x] Visitante vê apenas a tela de entrada e páginas públicas.
+- [x] Login concluído abre a área autenticada; cancelamento mantém a tela de entrada.
+- [x] Recarregar a página preserva uma sessão válida sem piscar conteúdo privado.
+- [x] Logout remove o acesso às rotas privadas.
+- [x] Falhas mostram mensagem e ação para tentar novamente.
+- [x] O fluxo funciona por teclado e leitor de tela.
+- [x] `npm run validate` passa.
 
 ## Tarefas
 
-- [ ] Gerar a feature `auth` e definir sua interface pública.
-- [ ] Modelar sessão e perfil mínimo, validando dados recebidos do Firebase.
-- [ ] Implementar adaptador Firebase Authentication e fake de testes.
-- [ ] Criar provider e hooks públicos de sessão sem regra de domínio em `app/`.
-- [ ] Implementar tela de entrada, logout e guarda de rotas.
-- [ ] Persistir o perfil mínimo sem armazenar tokens manualmente.
-- [ ] Testar sucesso, cancelamento, falha, restauração e logout.
-- [ ] Atualizar documentação de configuração Google e validar.
+- [x] Gerar a feature `auth` e definir sua interface pública.
+- [x] Modelar sessão e perfil mínimo, validando dados recebidos do Firebase.
+- [x] Implementar adaptador Firebase Authentication e fake de testes.
+- [x] Criar provider e hooks públicos de sessão sem regra de domínio em `app/`.
+- [x] Implementar tela de entrada, logout e guarda de rotas.
+- [x] Persistir o perfil mínimo sem armazenar tokens manualmente.
+- [x] Testar sucesso, cancelamento, falha, restauração e logout.
+- [x] Atualizar documentação de configuração Google e validar.
 
 ## Riscos
 

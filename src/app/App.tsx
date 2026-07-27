@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 
 import { ErrorBoundary, Icon, StatusView } from '@/shared/components';
+import { useAuth } from '@/features/auth';
 
 import { ConnectivityStatus } from './ConnectivityStatus';
 import styles from './App.module.css';
@@ -8,6 +9,9 @@ import styles from './App.module.css';
 const PROJECT_NAME = 'Receitas';
 
 export function App() {
+  const { session } = useAuth();
+  const privateLink = session.status === 'authenticated';
+
   return (
     <div className={styles.app}>
       <a className={styles.skipLink} href="#conteudo-principal">
@@ -31,10 +35,10 @@ export function App() {
             Início
           </NavLink>
           <NavLink
-            to="/app"
+            to={privateLink ? '/app' : '/entrar'}
             className={({ isActive }) => (isActive ? styles.activeLink : styles.navLink)}
           >
-            Minha cozinha
+            {privateLink ? 'Minha cozinha' : 'Entrar'}
           </NavLink>
         </nav>
       </header>

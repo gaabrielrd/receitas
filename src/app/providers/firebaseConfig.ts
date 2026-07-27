@@ -10,6 +10,7 @@ const requiredVariables = {
 } as const;
 
 export interface FirebasePublicConfig {
+  appCheckSiteKey: string | null;
   environment: string;
   functionsRegion: string;
   options: FirebaseOptions;
@@ -64,6 +65,7 @@ export function readFirebaseConfig(environment: Record<string, unknown>): Fireba
 
   const environmentName = readText(environment, 'MODE') || 'development';
   const useEmulators = emulatorSetting === 'true';
+  const appCheckSiteKey = readText(environment, 'VITE_FIREBASE_APPCHECK_SITE_KEY');
 
   if (environmentName === 'production' && useEmulators) {
     return {
@@ -72,6 +74,17 @@ export function readFirebaseConfig(environment: Record<string, unknown>): Fireba
         fields: ['VITE_USE_FIREBASE_EMULATORS'],
         title: 'Configuração de produção inválida',
         message: 'A versão de produção não pode apontar para os emuladores locais.',
+      },
+    };
+  }
+
+  if (!useEmulators && !appCheckSiteKey) {
+    return {
+      ok: false,
+      issue: {
+        fields: ['VITE_FIREBASE_APPCHECK_SITE_KEY'],
+        title: 'Configuração do App Check incompleta',
+        message: 'Informe a chave pública do reCAPTCHA Enterprise usada pelo Firebase App Check.',
       },
     };
   }
@@ -86,6 +99,7 @@ export function readFirebaseConfig(environment: Record<string, unknown>): Fireba
   return {
     ok: true,
     value: {
+      appCheckSiteKey: appCheckSiteKey || null,
       environment: environmentName,
       functionsRegion: readText(environment, 'VITE_FIREBASE_FUNCTIONS_REGION') || 'us-central1',
       options,

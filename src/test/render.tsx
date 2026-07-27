@@ -1,9 +1,10 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { render, type RenderOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
 import { AppProviders } from '@/app/providers';
+import { FakeAuthService } from '@/features/auth';
 
 import { createFakeAppServices } from './fakes';
 
@@ -12,8 +13,10 @@ import { createFakeAppServices } from './fakes';
  * Adicione aqui os mesmos providers da aplicacao (tema, store, etc.).
  */
 function AllProviders({ children }: { children: ReactNode }) {
+  const [authService] = useState(() => new FakeAuthService());
+
   return (
-    <AppProviders services={createFakeAppServices()}>
+    <AppProviders authService={authService} services={createFakeAppServices()}>
       <MemoryRouter>{children}</MemoryRouter>
     </AppProviders>
   );

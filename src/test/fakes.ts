@@ -11,6 +11,7 @@ const fakeClient = Object.freeze({});
 export function createFakeAppServices(overrides: Partial<AppServices> = {}): AppServices {
   return {
     app: fakeClient as FirebaseApp,
+    appCheck: null,
     auth: { client: fakeClient as Auth },
     database: { client: fakeClient as Firestore },
     files: { client: fakeClient as FirebaseStorage },

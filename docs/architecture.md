@@ -128,6 +128,8 @@ Dados compartilhados permanecem no grupo quando uma conta é excluída, com auto
 
 O Firebase Authentication identifica a pessoa com Google. Regras do Firestore e Storage autorizam acesso pela participação no grupo; apenas a proprietária gerencia participantes e apenas o autor exclui sua receita. App Check com reCAPTCHA Enterprise reduz chamadas originadas fora do app.
 
+Na fase 2, `features/auth` expõe o contrato de sessão, o adaptador Firebase, um fake de testes e os componentes de entrada e proteção de rotas. `AuthProvider` observa a sessão antes de liberar qualquer rota privada, evitando a exibição transitória de conteúdo protegido. O perfil externo é validado na fronteira e persistido em `profiles/{uid}`; as regras permitem somente ao próprio UID ler ou gravar os cinco campos previstos e negam todos os demais caminhos. A persistência da sessão e dos tokens permanece exclusivamente sob responsabilidade do Firebase Authentication.
+
 #### Colaboração e offline
 
 Listeners do Firestore atualizam receitas e sessões online. Eventos remotos de checklist produzem toast de cinco segundos com pessoa, ação e horário, sem mover o foco. A persistência offline permite consultar dados já carregados e enfileirar marcações; operações pendentes ficam visíveis até confirmação. Login, convites, edição estrutural, imagens, IA e pagamentos permanecem indisponíveis sem conexão.

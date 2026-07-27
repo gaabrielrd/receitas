@@ -19,6 +19,7 @@ describe('readFirebaseConfig', () => {
     expect(result).toEqual({
       ok: true,
       value: {
+        appCheckSiteKey: null,
         environment: 'development',
         functionsRegion: 'us-central1',
         options: {
@@ -55,6 +56,22 @@ describe('readFirebaseConfig', () => {
         fields: ['VITE_USE_FIREBASE_EMULATORS'],
         title: 'Configuração de produção inválida',
         message: 'A versão de produção não pode apontar para os emuladores locais.',
+      },
+    });
+  });
+
+  it('exige App Check quando o app usa serviços gerenciados', () => {
+    const result = readFirebaseConfig({
+      ...validEnvironment,
+      VITE_USE_FIREBASE_EMULATORS: 'false',
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      issue: {
+        fields: ['VITE_FIREBASE_APPCHECK_SITE_KEY'],
+        title: 'Configuração do App Check incompleta',
+        message: 'Informe a chave pública do reCAPTCHA Enterprise usada pelo Firebase App Check.',
       },
     });
   });

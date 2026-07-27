@@ -1,0 +1,221 @@
+.loginPage {
+  min-height: 29rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(19rem, 0.8fr);
+  align-items: center;
+  gap: clamp(3rem, 10vw, 8rem);
+}
+
+.loginIntro {
+  animation: auth-enter 420ms ease-out both;
+}
+
+.eyebrow,
+.actionLabel {
+  margin: 0 0 1rem;
+  color: var(--color-accent-strong);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.loginIntro h1 {
+  max-width: 11ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 7vw, 5.7rem);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 0.94;
+}
+
+.loginIntro > p:last-child {
+  max-width: 38rem;
+  margin: 1.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.loginAction {
+  padding-left: clamp(1.5rem, 5vw, 3.25rem);
+  border-left: 1px solid var(--color-border);
+  animation: auth-enter 420ms 90ms ease-out both;
+}
+
+.actionIcon {
+  width: 3.5rem;
+  height: 3.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  border-radius: 50%;
+}
+
+.actionLabel {
+  margin-bottom: 0.35rem;
+}
+
+.loginAction h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  line-height: 1.05;
+}
+
+.actionDescription {
+  margin: 0.85rem 0 1.5rem;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+.googleButton,
+.signOutButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.googleButton {
+  width: 100%;
+}
+
+.googleButton:disabled > span {
+  animation: auth-spin 1.2s linear infinite;
+}
+
+.inlineError {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0;
+  color: var(--color-danger);
+  border-top: 1px solid var(--color-danger-soft);
+  border-bottom: 1px solid var(--color-danger-soft);
+  font-size: 0.9rem;
+}
+
+.privacyNote {
+  margin: 0.85rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.accountArea {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.accountIdentity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.accountIdentity img,
+.avatarFallback {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 50%;
+}
+
+.accountIdentity img {
+  object-fit: cover;
+}
+
+.avatarFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-surface);
+  background: var(--color-accent-strong);
+  font-weight: 800;
+}
+
+.accountIdentity > span:last-child {
+  min-width: 0;
+  display: grid;
+}
+
+.accountIdentity strong,
+.accountIdentity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountIdentity small {
+  margin-top: 0.15rem;
+  color: var(--color-muted);
+}
+
+.signOutButton {
+  flex: none;
+}
+
+.accountError {
+  position: absolute;
+  right: 0;
+  bottom: -1.45rem;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.82rem;
+}
+
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .loginPage {
+    min-height: auto;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+
+  .loginAction {
+    padding: 2rem 0 0;
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+
+  .accountArea {
+    align-items: flex-start;
+  }
+
+  .accountIdentity {
+    max-width: calc(100% - 5.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loginIntro,
+  .loginAction,
+  .googleButton:disabled > span {
+    animation: none;
+  }
+}

@@ -1,25 +1,34 @@
 import { useMemo, type ReactNode } from 'react';
 
 import { StatusView } from '@/shared/components';
+import { AuthProvider, FirebaseAuthService, type AuthService } from '@/features/auth';
 
 import { readFirebaseConfig } from './firebaseConfig';
 import { createFirebaseServices, type AppServices } from './services';
 import { ServicesContext } from './servicesContext';
 
 interface AppProvidersProps {
+  authService?: AuthService;
   children: ReactNode;
   environment?: Record<string, unknown>;
   services?: AppServices;
 }
 
 export function AppProviders({
+  authService: injectedAuthService,
   children,
   environment = import.meta.env,
   services: injectedServices,
 }: AppProvidersProps) {
   const runtime = useMemo(() => {
     if (injectedServices) {
-      return { ok: true as const, services: injectedServices };
+      return {
+        ok: true as const,
+        authService:
+          injectedAuthService ??
+          new FirebaseAuthService(injectedServices.auth.client, injectedServices.database.client),
+        services: injectedServices,
+      };
     }
 
     const config = readFirebaseConfig(environment);
@@ -28,7 +37,14 @@ export function AppProviders({
     }
 
     try {
-      return { ok: true as const, services: createFirebaseServices(config.value) };
+      const services = createFirebaseServices(config.value);
+      return {
+        ok: true as const,
+        authService:
+          injectedAuthService ??
+          new FirebaseAuthService(services.auth.client, services.database.client),
+        services,
+      };
     } catch {
       return {
         ok: false as const,
@@ -39,7 +55,7 @@ export function AppProviders({
         },
       };
     }
-  }, [environment, injectedServices]);
+  }, [environment, injectedAuthService, injectedServices]);
 
   if (!runtime.ok) {
     return (
@@ -55,5 +71,9 @@ export function AppProviders({
     );
   }
 
-  return <ServicesContext value={runtime.services}>{children}</ServicesContext>;
+  return (
+    <ServicesContext value={runtime.services}>
+      <AuthProvider service={runtime.authService}>{children}</AuthProvider>
+    </ServicesContext>
+  );
 }

@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
+import { FakeAuthService } from '@/features/auth';
+
 import { AppProviders, useAppServices } from '../providers';
 import { createFakeAppServices } from '../../test/fakes';
 
@@ -25,7 +27,7 @@ describe('AppProviders', () => {
 
   it('substitui todos os serviços por fakes em testes', () => {
     render(
-      <AppProviders services={createFakeAppServices()}>
+      <AppProviders authService={new FakeAuthService()} services={createFakeAppServices()}>
         <ServiceConsumer />
       </AppProviders>,
     );

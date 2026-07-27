@@ -64,15 +64,21 @@ npm install
 npm run dev
 ```
 
-O desenvolvimento usa automaticamente o projeto fictício `demo-receitas`, definido em `.env.development`. Em outro terminal, inicie Auth, Firestore, Storage, Functions e a interface da Emulator Suite:
+Quando `.env.local` está configurado, esse comando usa o projeto Firebase real. Para desenvolver sem tocar dados gerenciados, inicie Auth, Firestore, Storage, Functions e a interface da Emulator Suite em um terminal:
 
 ```bash
 npm run emulators
 ```
 
-O app fica normalmente em `http://localhost:5173` e a interface dos emuladores em `http://localhost:4000`. Nenhuma conta Firebase real é necessária para a fase de fundação.
+Em outro terminal, suba o app no modo seguro `demo-receitas`:
 
-Para conectar um projeto Firebase real, copie `.env.example` para `.env.local` e use a configuração pública do app web. Não coloque chaves Gemini, Stripe ou outros segredos em variáveis `VITE_`; veja [Integrações e APIs](docs/integrations.md).
+```bash
+npm run dev:emulator
+```
+
+O app fica normalmente em `http://localhost:5173` e a interface dos emuladores em `http://localhost:4000`. Nenhuma conta Firebase real é necessária para o desenvolvimento local nesse modo.
+
+Para conectar um projeto Firebase real, copie `.env.example` para `.env.local` e use a configuração pública do app web e a site key pública do reCAPTCHA Enterprise. Habilite o provedor Google no Firebase Authentication, autorize os domínios usados pelo app e publique as regras testadas em `firestore.rules`. O App Check é inicializado pelo SDK; não adicione manualmente o script do `grecaptcha`. Não coloque chaves Gemini, Stripe ou outros segredos em variáveis `VITE_`; veja [Integrações e APIs](docs/integrations.md).
 
 ## Dependências da fundação
 
@@ -97,9 +103,11 @@ Esse comando executa, em sequência: verificação das skills, arquitetura e doc
 
 | Comando                                         | O que faz                                                           |
 | ----------------------------------------------- | ------------------------------------------------------------------- |
-| `npm run dev`                                   | Sobe o servidor de desenvolvimento com recarga automática           |
+| `npm run dev`                                   | Sobe o app usando a configuração local do projeto Firebase          |
+| `npm run dev:emulator`                          | Sobe o app ligado ao projeto fictício e aos emuladores locais       |
 | `npm run emulators`                             | Sobe a suíte Firebase local no projeto seguro `demo-receitas`       |
 | `npm run emulators:test`                        | Executa os testes com a suíte Firebase local ativa                  |
+| `npm run test:emulator`                         | Executa contratos que esperam os emuladores já ativos               |
 | `npm run build`                                 | Gera a versão de produção                                           |
 | `npm run lint`                                  | Verifica problemas de código com ESLint                             |
 | `npm run check:architecture`                    | Impede imports que atravessam as fronteiras das features            |
@@ -162,7 +170,7 @@ Decisões relevantes de arquitetura ou tecnologia viram um ADR (Architecture Dec
 
 ## Limitações atuais
 
-- A fase 1 entrega somente a fundação; login, grupos, receitas e preparo ainda não foram implementados.
-- As regras iniciais de Firestore e Storage negam todo acesso até que a autorização seja criada e testada.
+- A fase 2 entrega login Google e sessão protegida; grupos, receitas e preparo ainda não foram implementados.
+- O Firestore permite apenas que cada pessoa autenticada leia e mantenha seu perfil mínimo; os demais caminhos e todo o Storage continuam negados.
 - Segredos existem apenas no ambiente das Cloud Functions/Secret Manager; tudo no front-end é público.
 - Não há gerenciador global de estado por padrão.

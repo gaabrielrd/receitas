@@ -1,11 +1,13 @@
+import { Link } from 'react-router-dom';
+
 import { Icon, type IconName } from '@/shared/components';
 
 import styles from '../App.module.css';
 
 const foundations: { icon: IconName; label: string }[] = [
-  { icon: 'route', label: 'Rotas pública e autenticada preparadas' },
-  { icon: 'cloud_sync', label: 'Firebase isolado por ambiente' },
-  { icon: 'install_desktop', label: 'PWA pronta para instalação' },
+  { icon: 'shield_person', label: 'Acesso exclusivo com Google' },
+  { icon: 'cloud_sync', label: 'Sessão restaurada com segurança' },
+  { icon: 'install_desktop', label: 'Disponível no celular e computador' },
 ];
 
 export function FoundationPage() {
@@ -13,11 +15,15 @@ export function FoundationPage() {
     <div className={styles.foundationPage}>
       <section className={styles.intro} aria-labelledby="foundation-title">
         <p className={styles.eyebrow}>Cozinhar junto, sem perder o fio</p>
-        <h1 id="foundation-title">Tudo no lugar para começar.</h1>
+        <h1 id="foundation-title">Sua próxima receita começa aqui.</h1>
         <p className={styles.lead}>
-          A base do Receitas está pronta. Na próxima fase, cada pessoa poderá entrar com sua conta e
-          acessar os grupos compartilhados.
+          Entre com sua conta Google para manter sua identidade protegida e preparar o espaço que
+          será compartilhado com seu grupo.
         </p>
+        <Link className={styles.primaryLink} to="/entrar">
+          Entrar com Google
+          <Icon name="arrow_forward" size="small" />
+        </Link>
       </section>
 
       <aside className={styles.readiness} aria-labelledby="readiness-title">
@@ -26,8 +32,8 @@ export function FoundationPage() {
             <Icon name="skillet" size="large" />
           </span>
           <div>
-            <p>Fundação técnica</p>
-            <h2 id="readiness-title">Pronta para evoluir</h2>
+            <p>Acesso e identidade</p>
+            <h2 id="readiness-title">Seu lugar está protegido</h2>
           </div>
         </div>
 
@@ -43,7 +49,7 @@ export function FoundationPage() {
 
         <p className={styles.nextStep}>
           <Icon name="arrow_forward" size="small" />
-          Próximo passo: autenticação com Google
+          Próximo passo: criar seu primeiro grupo
         </p>
       </aside>
     </div>

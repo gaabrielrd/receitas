@@ -17,7 +17,7 @@ Este diretório transforma o [PRD](../prd.md) em entregas incrementais. Cada fas
 | Ordem | Fase                                                                   | Entrega utilizável                                                     | Depende de | Estado    |
 | ----- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- | --------- |
 | 01    | [Fundação técnica](01-fundacao-tecnica.md)                             | Shell navegável, contratos Firebase, emuladores e base PWA             | Nenhuma    | Concluída |
-| 02    | [Autenticação](02-autenticacao.md)                                     | Login Google e rotas privadas                                          | 01         | Planejada |
+| 02    | [Autenticação](02-autenticacao.md)                                     | Login Google e rotas privadas                                          | 01         | Concluída |
 | 03    | [Grupos privados](03-grupos-privados.md)                               | Criar, acessar e administrar grupos e convites                         | 02         | Planejada |
 | 04    | [Receitas manuais](04-receitas-manuais.md)                             | Criar, editar, consultar e excluir receitas com imagem enviada         | 03         | Planejada |
 | 05    | [Sessões de preparo](05-sessoes-de-preparo.md)                         | Iniciar, acompanhar, concluir, reabrir e consultar preparos            | 04         | Planejada |

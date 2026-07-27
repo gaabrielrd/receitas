@@ -3,17 +3,26 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
 import { AppProviders } from '@/app/providers';
+import { FakeAuthService, type AuthProfile } from '@/features/auth';
 import { createFakeAppServices } from '@/test/fakes';
 
 import { appRoutes } from '../routes';
 
-function renderRoute(route = '/') {
+const profile: AuthProfile = {
+  uid: 'ana',
+  displayName: 'Ana Cozinha',
+  email: 'ana@example.com',
+  photoUrl: null,
+};
+
+function renderRoute(route = '/', initialProfile: AuthProfile | null = null) {
   const router = createMemoryRouter(appRoutes, { initialEntries: [route] });
+  const authService = new FakeAuthService({ initialProfile });
 
   return {
     user: userEvent.setup(),
     ...render(
-      <AppProviders services={createFakeAppServices()}>
+      <AppProviders authService={authService} services={createFakeAppServices()}>
         <RouterProvider router={router} />
       </AppProviders>,
     ),
@@ -21,24 +30,26 @@ function renderRoute(route = '/') {
 }
 
 describe('App', () => {
-  it('abre o shell público com o estado da fundação', () => {
+  it('abre o shell público com entrada para o Google', () => {
     renderRoute();
 
     expect(screen.getByRole('link', { name: 'Receitas — início' })).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Tudo no lugar para começar.' }),
+      screen.getByRole('heading', { name: 'Sua próxima receita começa aqui.' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('PWA pronta para instalação')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar com Google' })).toHaveAttribute(
+      'href',
+      '/entrar',
+    );
   });
 
-  it('navega para a base da área autenticada sem importar uma feature futura', async () => {
-    const { user } = renderRoute();
+  it('abre a área autenticada e apresenta a identidade ativa', async () => {
+    renderRoute('/app', profile);
 
-    await user.click(screen.getByRole('link', { name: 'Minha cozinha' }));
-
-    expect(screen.getByLabelText('Área compartilhada')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Área compartilhada')).toBeInTheDocument();
+    expect(screen.getByText('Ana Cozinha')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Sua cozinha compartilhada começa aqui' }),
+      screen.getByRole('heading', { name: 'Você já está na sua cozinha' }),
     ).toBeInTheDocument();
   });
 

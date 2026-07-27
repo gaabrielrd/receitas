@@ -8,9 +8,12 @@ import error from '@material-symbols/svg-400/rounded/error.svg';
 import group from '@material-symbols/svg-400/rounded/group.svg';
 import inbox from '@material-symbols/svg-400/rounded/inbox.svg';
 import installDesktop from '@material-symbols/svg-400/rounded/install_desktop.svg';
+import login from '@material-symbols/svg-400/rounded/login.svg';
+import logout from '@material-symbols/svg-400/rounded/logout.svg';
 import progressActivity from '@material-symbols/svg-400/rounded/progress_activity.svg';
 import route from '@material-symbols/svg-400/rounded/route.svg';
 import skillet from '@material-symbols/svg-400/rounded/skillet.svg';
+import shieldPerson from '@material-symbols/svg-400/rounded/shield_person.svg';
 import soupKitchen from '@material-symbols/svg-400/rounded/soup_kitchen.svg';
 
 import styles from './Icon.module.css';
@@ -24,9 +27,12 @@ const icons = {
   group,
   inbox,
   install_desktop: installDesktop,
+  login,
+  logout,
   progress_activity: progressActivity,
   route,
   skillet,
+  shield_person: shieldPerson,
   soup_kitchen: soupKitchen,
 } as const;
 

@@ -2,6 +2,34 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validProfile(userId) {
+      return request.resource.data.keys().hasOnly([
+        'uid',
+        'name',
+        'email',
+        'photoUrl',
+        'updatedAt'
+      ])
+        && request.resource.data.uid == userId
+        && request.resource.data.uid is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && (request.resource.data.photoUrl == null || request.resource.data.photoUrl is string)
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    match /profiles/{userId} {
+      allow read: if signedInAs(userId);
+      allow create, update: if signedInAs(userId) && validProfile(userId);
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

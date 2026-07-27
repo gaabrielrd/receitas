@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { App } from '@/app/App';
 import { AuthenticatedLayout } from '@/app/layouts/AuthenticatedLayout';
 import { PublicLayout } from '@/app/layouts/PublicLayout';
+import { LoginPage, RequireAnonymous, RequireAuthentication } from '@/features/auth';
 
 import { AuthenticatedPlaceholderPage } from './AuthenticatedPlaceholderPage';
 import { FoundationPage } from './FoundationPage';
@@ -21,9 +22,18 @@ export const appRoutes: RouteObject[] = [
         ],
       },
       {
-        path: 'app',
-        element: <AuthenticatedLayout />,
-        children: [{ index: true, element: <AuthenticatedPlaceholderPage /> }],
+        element: <RequireAnonymous />,
+        children: [{ path: 'entrar', element: <LoginPage /> }],
+      },
+      {
+        element: <RequireAuthentication />,
+        children: [
+          {
+            path: 'app',
+            element: <AuthenticatedLayout />,
+            children: [{ index: true, element: <AuthenticatedPlaceholderPage /> }],
+          },
+        ],
       },
     ],
   },

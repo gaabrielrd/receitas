@@ -10,19 +10,33 @@ Prefira o `fetch` nativo. Só adote uma biblioteca de requisições se houver ne
 
 ## Firebase no cliente
 
-`AppProviders`, em `src/app/providers`, inicializa os clientes de Authentication, Firestore, Storage e callable Functions. As features recebem esses clientes por injeção e mantêm suas operações de domínio em `features/<nome>/services/`; componentes não importam o SDK para executar consultas diretamente.
+`AppProviders`, em `src/app/providers`, inicializa App Check e os clientes de Authentication, Firestore, Storage e callable Functions. As features recebem esses clientes por injeção e mantêm suas operações de domínio em `features/<nome>/services/`; componentes não importam o SDK para executar consultas diretamente.
 
-Testes substituem toda a composição por `createFakeAppServices`, sem rede nem emuladores. Testes de regras e integração poderão usar `npm run emulators:test` quando uma feature realmente precisar da implementação Firebase.
+Testes de interface substituem toda a composição por `createFakeAppServices` e `FakeAuthService`, sem rede nem emuladores. Contratos das Security Rules usam `npm run emulators:test` contra o projeto reservado `demo-receitas`.
+
+## Autenticação Google e perfil
+
+A feature `auth` encapsula o Firebase Authentication. O serviço usa popup do Google, persistência local administrada pelo próprio SDK e o listener oficial de sessão; o app nunca persiste tokens manualmente. Depois de uma entrada válida, o serviço cria ou atualiza `profiles/{uid}` com apenas UID, nome, e-mail, foto opcional e horário do servidor.
+
+Antes de usar um projeto gerenciado:
+
+1. habilite Google em **Authentication > Sign-in method**;
+2. inclua `localhost` e os domínios publicados em **Authorized domains**;
+3. cadastre o app web e o App Check com reCAPTCHA Enterprise;
+4. configure os valores públicos em `.env.local`;
+5. publique `firestore.rules`, já coberto pelos testes de emulador.
+
+Se a fiscalização do App Check estiver ativa, cadastre o token de depuração exibido pelo SDK para desenvolvimento local ou use `npm run dev:emulator`. A site key do reCAPTCHA é pública; a chave secreta correspondente nunca pertence ao front-end.
 
 ## Variáveis públicas
 
 - No Vite, apenas variáveis com prefixo `VITE_` são expostas ao código do cliente.
 - Documente as variáveis necessárias em `.env.example`.
-- Desenvolvimento e teste usam projetos fictícios `demo-*` e a Emulator Suite.
+- `npm run dev:emulator` e os testes usam projetos fictícios `demo-*` e a Emulator Suite.
 - Para um projeto gerenciado, crie `.env.local` a partir de `.env.example`.
 - **Nunca** faça commit de `.env` ou `.env.local`.
 
-A configuração do app web Firebase — inclusive `apiKey`, `projectId` e `appId` — identifica o projeto, mas não autoriza acesso. Ela é pública e protegida por Authentication, Security Rules e, em fase futura, App Check.
+A configuração do app web Firebase — inclusive `apiKey`, `projectId`, `appId` e a site key do reCAPTCHA Enterprise — identifica o projeto, mas não autoriza acesso. Ela é pública e protegida por Authentication, Security Rules e App Check.
 
 ## Segredos: proibido no front-end
 
@@ -34,9 +48,9 @@ Tudo que vai para o navegador entra no bundle e é **público**. Qualquer pessoa
 
 ## Emulator Suite
 
-`npm run emulators` inicia Auth (9099), Functions (5001), Firestore (8080), Storage (9199) e a interface local (4000) com o projeto reservado `demo-receitas`. `.env.development` liga o SDK a esses endereços. O modo de produção rejeita explicitamente `VITE_USE_FIREBASE_EMULATORS=true`.
+`npm run emulators` inicia Auth (9099), Functions (5001), Firestore (8080), Storage (9199) e a interface local (4000) com o projeto reservado `demo-receitas`. `.env.emulator` liga o SDK a esses endereços quando o app roda com `npm run dev:emulator`. O modo de produção rejeita explicitamente `VITE_USE_FIREBASE_EMULATORS=true`.
 
-As regras iniciais negam toda leitura e escrita. Cada feature futura deve abrir somente os caminhos necessários, cobrir as regras com testes e preservar o isolamento por grupo.
+As regras permitem somente que uma pessoa autenticada leia e mantenha seu próprio perfil mínimo. Todos os outros caminhos continuam negados. Cada feature futura deve abrir somente os caminhos necessários, cobrir as regras com testes e preservar o isolamento por grupo.
 
 ## CORS
 

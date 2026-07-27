@@ -8,6 +8,7 @@ Testamos o **comportamento observável** da aplicação: o que o usuário vê e 
 
 - **Unidade**: funções e lógica isoladas (ex.: cálculo, formatação).
 - **Componente**: renderização e interação de componentes, com Vitest + React Testing Library.
+- **Regras Firebase**: autorização observável contra Firestore Emulator, com `@firebase/rules-unit-testing`.
 - **Contrato local**: setup transacional, regras arquiteturais, links da documentação e artefato de build.
 
 ## Localização
@@ -28,6 +29,7 @@ features/minha-feature/
 npm run test         # roda os testes uma vez
 npm run test:unit    # roda apenas Vitest
 npm run test:setup   # testa setup e regras arquiteturais em projetos temporários
+npm run emulators:test # inicia Auth/Firestore, testa as regras e encerra a suíte
 npm run test:watch   # roda em modo contínuo enquanto você edita
 ```
 
@@ -52,7 +54,7 @@ Para componentes que dependem de estado global, providers de roteamento, ou clie
 
 O foco é no que aparece na tela, não em como o componente foi escrito por dentro.
 
-No Receitas, `renderWithProviders` injeta `createFakeAppServices()` para Auth, Firestore, Storage e Functions. Testes unitários não inicializam o Firebase nem acessam a rede. Use `npm run emulators:test` somente para contratos que dependam do comportamento real da Emulator Suite, como Security Rules e listeners.
+No Receitas, `renderWithProviders` injeta `createFakeAppServices()` e `FakeAuthService`. Os testes de autenticação controlam restauração, entrada, cancelamento, falha e saída sem inicializar o Firebase ou acessar a rede. `firebase-tests/` usa `@firebase/rules-unit-testing` somente para contratos que dependem da Emulator Suite, como a leitura e escrita do perfil pelo próprio UID e a rejeição de acesso anônimo ou entre contas.
 
 O setup também é comportamento público do template. Seus testes executam dry-run, personalização, repetição idempotente e rollback em pastas temporárias. A persistência testa migração, backup de dados inválidos, conflitos de revisão e sincronização entre abas. O smoke test serve `dist/` em uma porta efêmera e acessa o HTML e seus assets como um navegador faria.
 

@@ -13,8 +13,9 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:emulator": "vite --mode emulator",
     "emulators": "node scripts/run-firebase-emulators.mjs emulators:start --project demo-receitas --only auth,firestore,storage,functions",
-    "emulators:test": "node scripts/run-firebase-emulators.mjs emulators:exec --project demo-receitas --only auth,firestore,storage,functions \"npm run test\"",
+    "emulators:test": "node scripts/run-firebase-emulators.mjs emulators:exec --project demo-receitas --only auth,firestore \"npm run test:emulator\"",
     "build": "npm run typecheck && npm run build:bundle && npm run smoke:build",
     "build:bundle": "vite build",
     "check:architecture": "node scripts/check-architecture.mjs",
@@ -26,6 +27,7 @@
     "test": "npm run test:unit && npm run test:setup",
     "test:unit": "vitest run",
     "test:setup": "node --test scripts/*.test.mjs",
+    "test:emulator": "node --test firebase-tests/*.test.mjs",
     "test:watch": "vitest",
     "setup": "node scripts/setup.mjs",
     "generate:feature": "node scripts/generate-feature.mjs",
@@ -44,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^5.0.1",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",

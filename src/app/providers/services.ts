@@ -3,6 +3,7 @@ import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase
 import { connectFunctionsEmulator, getFunctions, type Functions } from 'firebase/functions';
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getApp, initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 
 import type { FirebasePublicConfig } from './firebaseConfig';
 
@@ -26,6 +27,7 @@ export interface CallableFunctionsService {
 
 export interface AppServices {
   readonly app: FirebaseApp;
+  readonly appCheck: AppCheck | null;
   readonly auth: AuthenticationService;
   readonly database: DatabaseService;
   readonly files: FileStorageService;
@@ -49,6 +51,15 @@ function getOrCreateApp(config: FirebasePublicConfig) {
 
 export function createFirebaseServices(config: FirebasePublicConfig): AppServices {
   const { app, created } = getOrCreateApp(config);
+
+  const appCheck =
+    created && !config.useEmulators && config.appCheckSiteKey
+      ? initializeAppCheck(app, {
+          provider: new ReCaptchaEnterpriseProvider(config.appCheckSiteKey),
+          isTokenAutoRefreshEnabled: true,
+        })
+      : null;
+
   const auth = getAuth(app);
   const database = getFirestore(app);
   const files = getStorage(app);
@@ -63,6 +74,7 @@ export function createFirebaseServices(config: FirebasePublicConfig): AppService
 
   return {
     app,
+    appCheck,
     auth: { client: auth },
     database: { client: database },
     files: { client: files },

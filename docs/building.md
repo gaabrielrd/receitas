@@ -12,7 +12,7 @@ O processo de build do template web é projetado para garantir que a aplicação
 
 O Vite utiliza variáveis de ambiente com o prefixo `VITE_`. O contrato completo está em `.env.example`.
 
-- Durante o desenvolvimento, `.env.development` aponta somente para o projeto local `demo-receitas`.
+- `npm run dev:emulator` usa `.env.emulator` e aponta somente para o projeto local `demo-receitas`, mesmo que exista um `.env.local` real.
 - `.env.test` reserva a mesma fronteira para testes explícitos com emuladores; testes unitários usam fakes.
 - Produção recebe a configuração pública do app web Firebase durante o build. `VITE_USE_FIREBASE_EMULATORS` precisa ser `false`.
 - Chaves Gemini, Stripe e de webhook nunca entram no build. Elas pertencem ao Secret Manager e às Cloud Functions.
@@ -21,7 +21,9 @@ Configuração ausente ou incoerente não derruba a página: o shell mostra quai
 
 ## PWA e Hosting
 
-`vite-plugin-pwa` gera o manifesto e o service worker durante `npm run build:bundle`. O cache contém apenas o shell estático; estratégias offline de dados compartilhados pertencem à fase de colaboração. `firebase.json` prepara o diretório `dist` e o fallback de rotas para o Firebase Hosting, mas a publicação exige um projeto real escolhido explicitamente.
+`vite-plugin-pwa` gera o manifesto e o service worker durante `npm run build:bundle`. O cache contém apenas o shell estático; estratégias offline de dados compartilhados pertencem à fase de colaboração. `firebase.json` prepara o diretório `dist` e o fallback de rotas para o Firebase Hosting.
+
+O projeto padrão de publicação é `fome-64e16`, registrado em `.firebaserc`. Depois de autenticar o Firebase CLI, rode `npm run validate` e então `firebase deploy` para publicar Hosting, Functions, regras e índices do Firestore e regras do Storage. Os scripts de emulador informam `--project demo-receitas` explicitamente e não usam o destino real por acidente.
 
 ## Smoke Test
 

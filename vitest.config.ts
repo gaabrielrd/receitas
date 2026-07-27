@@ -8,7 +8,7 @@ export default mergeConfig(
       environment: 'jsdom',
       globals: true,
       setupFiles: './src/test/setup.ts',
-      exclude: [...configDefaults.exclude, 'scripts/**/*.test.mjs'],
+      exclude: [...configDefaults.exclude, 'scripts/**/*.test.mjs', 'firebase-tests/**/*.test.mjs'],
       css: true,
       typecheck: {
         tsconfig: './tsconfig.app.json',

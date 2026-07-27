@@ -1,12 +1,14 @@
 import { Outlet } from 'react-router-dom';
 
 import { Icon } from '@/shared/components';
+import { AccountSummary } from '@/features/auth';
 
 import styles from '../App.module.css';
 
 export function AuthenticatedLayout() {
   return (
     <section aria-label="Área compartilhada">
+      <AccountSummary />
       <div className={styles.contextLabel}>
         <Icon name="group" size="small" />
         Área compartilhada
