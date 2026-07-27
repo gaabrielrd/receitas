@@ -12,6 +12,7 @@ service cloud.firestore {
         'name',
         'email',
         'photoUrl',
+        'themeId',
         'updatedAt'
       ])
         && request.resource.data.uid == userId
@@ -21,6 +22,14 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.email.size() > 0
         && (request.resource.data.photoUrl == null || request.resource.data.photoUrl is string)
+        && (!('themeId' in request.resource.data) || request.resource.data.themeId in [
+          'recipe-book',
+          'pomodoro',
+          'fresh-lavender',
+          'wood-stove',
+          'roasted-coffee',
+          'plum-fig'
+        ])
         && request.resource.data.updatedAt is timestamp;
     }
 

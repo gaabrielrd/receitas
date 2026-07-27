@@ -18,6 +18,12 @@ Testes de interface substituem toda a composição por `createFakeAppServices` e
 
 A feature `auth` encapsula o Firebase Authentication. O serviço usa popup do Google, persistência local administrada pelo próprio SDK e o listener oficial de sessão; o app nunca persiste tokens manualmente. Depois de uma entrada válida, o serviço cria ou atualiza `profiles/{uid}` com apenas UID, nome, e-mail, foto opcional e horário do servidor.
 
+## Preferência de tema
+
+A feature `themes` observa e grava `themeId` no mesmo perfil, sempre por meio de `ThemePreferencesService`. O Firestore é a fonte de verdade entre dispositivos; não há persistência manual em `localStorage`. Valores ausentes ou desconhecidos usam **Caderno de Receitas**, e o logout restaura o tema público padrão.
+
+O seletor aplica uma prévia local enquanto a escrita está pendente. A implementação Firebase ignora snapshots com gravações locais ainda não confirmadas; depois da confirmação do servidor, listeners propagam a escolha para outras abas ou dispositivos. Uma falha restaura o último tema confirmado e mostra uma mensagem na interface.
+
 Antes de usar um projeto gerenciado:
 
 1. habilite Google em **Authentication > Sign-in method**;
@@ -50,7 +56,7 @@ Tudo que vai para o navegador entra no bundle e é **público**. Qualquer pessoa
 
 `npm run emulators` inicia Auth (9099), Functions (5001), Firestore (8080), Storage (9199) e a interface local (4000) com o projeto reservado `demo-receitas`. `.env.emulator` liga o SDK a esses endereços quando o app roda com `npm run dev:emulator`. O modo de produção rejeita explicitamente `VITE_USE_FIREBASE_EMULATORS=true`.
 
-As regras permitem somente que uma pessoa autenticada leia e mantenha seu próprio perfil mínimo. Todos os outros caminhos continuam negados. Cada feature futura deve abrir somente os caminhos necessários, cobrir as regras com testes e preservar o isolamento por grupo.
+As regras permitem somente que uma pessoa autenticada leia e mantenha seu próprio perfil mínimo. `themeId` aceita apenas um dos seis temas publicados. Todos os outros caminhos continuam negados. Cada feature futura deve abrir somente os caminhos necessários, cobrir as regras com testes e preservar o isolamento por grupo.
 
 ## CORS
 

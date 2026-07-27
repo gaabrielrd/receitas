@@ -91,6 +91,7 @@ A composição inicial dessa fronteira está registrada em [ADR 0006](decisions/
 | Feature         | Responsabilidade                                                        | Dependências externas                          |
 | --------------- | ----------------------------------------------------------------------- | ---------------------------------------------- |
 | `auth`          | Login Google, sessão autenticada e exclusão da conta                    | Firebase Authentication                        |
+| `themes`        | Catálogo visual e preferência de tema vinculada ao perfil               | Firestore                                      |
 | `groups`        | Grupos, propriedade, participantes e convites de sete dias              | Firestore                                      |
 | `recipes`       | Receita reutilizável, ingredientes, etapas, revisões e imagem           | Firestore e Storage                            |
 | `preparations`  | Sessões, checklists, cronômetros, histórico e colaboração em tempo real | Firestore                                      |
@@ -128,7 +129,9 @@ Dados compartilhados permanecem no grupo quando uma conta é excluída, com auto
 
 O Firebase Authentication identifica a pessoa com Google. Regras do Firestore e Storage autorizam acesso pela participação no grupo; apenas a proprietária gerencia participantes e apenas o autor exclui sua receita. App Check com reCAPTCHA Enterprise reduz chamadas originadas fora do app.
 
-Na fase 2, `features/auth` expõe o contrato de sessão, o adaptador Firebase, um fake de testes e os componentes de entrada e proteção de rotas. `AuthProvider` observa a sessão antes de liberar qualquer rota privada, evitando a exibição transitória de conteúdo protegido. O perfil externo é validado na fronteira e persistido em `profiles/{uid}`; as regras permitem somente ao próprio UID ler ou gravar os cinco campos previstos e negam todos os demais caminhos. A persistência da sessão e dos tokens permanece exclusivamente sob responsabilidade do Firebase Authentication.
+Na fase 2, `features/auth` expõe o contrato de sessão, o adaptador Firebase, um fake de testes e os componentes de entrada e proteção de rotas. `AuthProvider` observa a sessão antes de liberar qualquer rota privada, evitando a exibição transitória de conteúdo protegido. O perfil externo é validado na fronteira e persistido em `profiles/{uid}`; as regras permitem somente ao próprio UID ler ou gravar os campos previstos e negam todos os demais caminhos. A persistência da sessão e dos tokens permanece exclusivamente sob responsabilidade do Firebase Authentication.
+
+`features/themes` mantém seis paletas fechadas, aplica tokens semânticos no elemento raiz e observa `themeId` no perfil autenticado. `ThemeProvider` fica dentro de `AuthProvider`, recebe o serviço Firestore pela composição de `app/` e retorna ao tema público padrão no logout. A seleção é pré-visualizada imediatamente, mas só vira estado confirmado após a escrita; falhas restauram a última escolha confirmada. As regras aceitam apenas os seis identificadores conhecidos.
 
 #### Colaboração e offline
 

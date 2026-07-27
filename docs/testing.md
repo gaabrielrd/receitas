@@ -54,7 +54,7 @@ Para componentes que dependem de estado global, providers de roteamento, ou clie
 
 O foco é no que aparece na tela, não em como o componente foi escrito por dentro.
 
-No Receitas, `renderWithProviders` injeta `createFakeAppServices()` e `FakeAuthService`. Os testes de autenticação controlam restauração, entrada, cancelamento, falha e saída sem inicializar o Firebase ou acessar a rede. `firebase-tests/` usa `@firebase/rules-unit-testing` somente para contratos que dependem da Emulator Suite, como a leitura e escrita do perfil pelo próprio UID e a rejeição de acesso anônimo ou entre contas.
+No Receitas, `renderWithProviders` injeta `createFakeAppServices()`, `FakeAuthService` e `FakeThemePreferencesService`. Os testes de autenticação controlam restauração, entrada, cancelamento, falha e saída sem inicializar o Firebase ou acessar a rede. Os testes de temas cobrem catálogo, restauração, escolha, sincronização remota, rollback e logout. `firebase-tests/` usa `@firebase/rules-unit-testing` somente para contratos que dependem da Emulator Suite, como a leitura e escrita do perfil pelo próprio UID, os IDs de tema permitidos e a rejeição de acesso anônimo ou entre contas.
 
 O setup também é comportamento público do template. Seus testes executam dry-run, personalização, repetição idempotente e rollback em pastas temporárias. A persistência testa migração, backup de dados inválidos, conflitos de revisão e sincronização entre abas. O smoke test serve `dist/` em uma porta efêmera e acessa o HTML e seus assets como um navegador faria.
 

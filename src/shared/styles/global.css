@@ -2,6 +2,19 @@
   --font-body:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: Iowan Old Style, Baskerville, 'Times New Roman', serif;
+  --radius-small: 0.6rem;
+  --radius-large: 1.4rem;
+
+  font-family: var(--font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root,
+:root[data-theme='recipe-book'],
+[data-theme-preview='recipe-book'] {
   --color-background: #f4f0e7;
   --color-surface: #fffdf8;
   --color-surface-muted: #ebe6da;
@@ -9,21 +22,133 @@
   --color-muted: #5f675f;
   --color-border: #d9d2c4;
   --color-accent-strong: #315f49;
+  --color-accent-hover: #234c39;
+  --color-on-accent: #fffdf8;
   --color-accent-soft: #dfeadf;
   --color-success: #397453;
   --color-danger: #a23f31;
   --color-danger-soft: #f7ded9;
-  --radius-small: 0.6rem;
-  --radius-large: 1.4rem;
+  --color-warning-ink: #533712;
+  --color-warning-background: #f8e6b8;
+  --color-focus: #b85a2c;
   --shadow-soft: 0 1.2rem 3rem rgba(38, 45, 36, 0.08);
+}
 
-  font-family: var(--font-body);
-  color: var(--color-ink);
-  background: var(--color-background);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+:root[data-theme='pomodoro'],
+[data-theme-preview='pomodoro'] {
+  --color-background: #fff3ea;
+  --color-surface: #fffaf5;
+  --color-surface-muted: #f5e4d9;
+  --color-ink: #2a1915;
+  --color-muted: #705d57;
+  --color-border: #e2cfc4;
+  --color-accent-strong: #a83e2d;
+  --color-accent-hover: #873021;
+  --color-on-accent: #fffaf5;
+  --color-accent-soft: #f5d8cf;
+  --color-success: #347153;
+  --color-danger: #942d29;
+  --color-danger-soft: #f7d7d3;
+  --color-warning-ink: #5b3a13;
+  --color-warning-background: #f7e0a8;
+  --color-focus: #734da3;
+  --shadow-soft: 0 1.2rem 3rem rgba(83, 44, 31, 0.1);
+}
+
+:root[data-theme='fresh-lavender'],
+[data-theme-preview='fresh-lavender'] {
+  --color-background: #f4f1fa;
+  --color-surface: #fefcff;
+  --color-surface-muted: #e9e3f2;
+  --color-ink: #221d29;
+  --color-muted: #665f6e;
+  --color-border: #d8d0e1;
+  --color-accent-strong: #67508f;
+  --color-accent-hover: #503b76;
+  --color-on-accent: #fefcff;
+  --color-accent-soft: #e7def4;
+  --color-success: #35705a;
+  --color-danger: #963c50;
+  --color-danger-soft: #f4dce2;
+  --color-warning-ink: #55400f;
+  --color-warning-background: #f6e9b5;
+  --color-focus: #b14f28;
+  --shadow-soft: 0 1.2rem 3rem rgba(57, 43, 73, 0.1);
+}
+
+:root[data-theme='wood-stove'],
+[data-theme-preview='wood-stove'] {
+  --color-background: #171a16;
+  --color-surface: #22271f;
+  --color-surface-muted: #2d3429;
+  --color-ink: #f2eedf;
+  --color-muted: #bbb8aa;
+  --color-border: #465040;
+  --color-accent-strong: #9fc27f;
+  --color-accent-hover: #b8d69b;
+  --color-on-accent: #172014;
+  --color-accent-soft: #30402b;
+  --color-success: #8fc99d;
+  --color-danger: #f08b7d;
+  --color-danger-soft: #4c2925;
+  --color-warning-ink: #f4d9a0;
+  --color-warning-background: #4a381c;
+  --color-focus: #f0b36a;
+  --shadow-soft: 0 1.2rem 3rem rgba(0, 0, 0, 0.32);
+}
+
+:root[data-theme='roasted-coffee'],
+[data-theme-preview='roasted-coffee'] {
+  --color-background: #1b1512;
+  --color-surface: #2a211c;
+  --color-surface-muted: #392d25;
+  --color-ink: #f7e9d8;
+  --color-muted: #c7b5a4;
+  --color-border: #514136;
+  --color-accent-strong: #d99a5b;
+  --color-accent-hover: #edb678;
+  --color-on-accent: #28170d;
+  --color-accent-soft: #4b3422;
+  --color-success: #96c798;
+  --color-danger: #ef8c7e;
+  --color-danger-soft: #502a25;
+  --color-warning-ink: #f5d9a6;
+  --color-warning-background: #4b361b;
+  --color-focus: #e8b7dc;
+  --shadow-soft: 0 1.2rem 3rem rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme='plum-fig'],
+[data-theme-preview='plum-fig'] {
+  --color-background: #1f171f;
+  --color-surface: #2d212e;
+  --color-surface-muted: #3b2b3d;
+  --color-ink: #f7edf3;
+  --color-muted: #c9b7c4;
+  --color-border: #554057;
+  --color-accent-strong: #d89ab6;
+  --color-accent-hover: #edb3ce;
+  --color-on-accent: #291522;
+  --color-accent-soft: #4b3041;
+  --color-success: #91c5a4;
+  --color-danger: #f08b91;
+  --color-danger-soft: #51282f;
+  --color-warning-ink: #f1d6a6;
+  --color-warning-background: #49351e;
+  --color-focus: #efb66f;
+  --shadow-soft: 0 1.2rem 3rem rgba(0, 0, 0, 0.36);
+}
+
+:root[data-theme='recipe-book'],
+:root[data-theme='pomodoro'],
+:root[data-theme='fresh-lavender'] {
+  color-scheme: light;
+}
+
+:root[data-theme='wood-stove'],
+:root[data-theme='roasted-coffee'],
+:root[data-theme='plum-fig'] {
+  color-scheme: dark;
 }
 
 * {
@@ -33,6 +158,7 @@
 html {
   min-width: 320px;
   min-height: 100%;
+  color: var(--color-ink);
   background: var(--color-background);
 }
 
@@ -40,6 +166,11 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  color: var(--color-ink);
+  background: var(--color-background);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
 }
 
 button,
@@ -59,12 +190,12 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid #b85a2c;
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
 ::selection {
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent-strong);
 }
 
@@ -73,4 +204,10 @@ a:hover {
   display: grid;
   place-items: center;
   padding: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
 }

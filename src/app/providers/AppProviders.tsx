@@ -2,6 +2,11 @@ import { useMemo, type ReactNode } from 'react';
 
 import { StatusView } from '@/shared/components';
 import { AuthProvider, FirebaseAuthService, type AuthService } from '@/features/auth';
+import {
+  FirebaseThemePreferencesService,
+  ThemeProvider,
+  type ThemePreferencesService,
+} from '@/features/themes';
 
 import { readFirebaseConfig } from './firebaseConfig';
 import { createFirebaseServices, type AppServices } from './services';
@@ -12,6 +17,7 @@ interface AppProvidersProps {
   children: ReactNode;
   environment?: Record<string, unknown>;
   services?: AppServices;
+  themePreferencesService?: ThemePreferencesService;
 }
 
 export function AppProviders({
@@ -19,6 +25,7 @@ export function AppProviders({
   children,
   environment = import.meta.env,
   services: injectedServices,
+  themePreferencesService: injectedThemePreferencesService,
 }: AppProvidersProps) {
   const runtime = useMemo(() => {
     if (injectedServices) {
@@ -28,6 +35,9 @@ export function AppProviders({
           injectedAuthService ??
           new FirebaseAuthService(injectedServices.auth.client, injectedServices.database.client),
         services: injectedServices,
+        themePreferencesService:
+          injectedThemePreferencesService ??
+          new FirebaseThemePreferencesService(injectedServices.database.client),
       };
     }
 
@@ -44,6 +54,9 @@ export function AppProviders({
           injectedAuthService ??
           new FirebaseAuthService(services.auth.client, services.database.client),
         services,
+        themePreferencesService:
+          injectedThemePreferencesService ??
+          new FirebaseThemePreferencesService(services.database.client),
       };
     } catch {
       return {
@@ -55,7 +68,7 @@ export function AppProviders({
         },
       };
     }
-  }, [environment, injectedAuthService, injectedServices]);
+  }, [environment, injectedAuthService, injectedServices, injectedThemePreferencesService]);
 
   if (!runtime.ok) {
     return (
@@ -73,7 +86,9 @@ export function AppProviders({
 
   return (
     <ServicesContext value={runtime.services}>
-      <AuthProvider service={runtime.authService}>{children}</AuthProvider>
+      <AuthProvider service={runtime.authService}>
+        <ThemeProvider service={runtime.themePreferencesService}>{children}</ThemeProvider>
+      </AuthProvider>
     </ServicesContext>
   );
 }

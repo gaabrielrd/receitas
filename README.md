@@ -171,6 +171,7 @@ Decisões relevantes de arquitetura ou tecnologia viram um ADR (Architecture Dec
 ## Limitações atuais
 
 - A fase 2 entrega login Google e sessão protegida; grupos, receitas e preparo ainda não foram implementados.
+- Pessoas autenticadas podem escolher entre seis temas, sincronizados pelo perfil no Firestore.
 - O Firestore permite apenas que cada pessoa autenticada leia e mantenha seu perfil mínimo; os demais caminhos e todo o Storage continuam negados.
 - Segredos existem apenas no ambiente das Cloud Functions/Secret Manager; tudo no front-end é público.
 - Não há gerenciador global de estado por padrão.

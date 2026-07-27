@@ -17,6 +17,7 @@ const validProfile = {
   name: 'Ana',
   email: 'ana@example.com',
   photoUrl: null,
+  themeId: 'recipe-book',
   updatedAt: serverTimestamp(),
 };
 
@@ -47,6 +48,19 @@ test('permite que a pessoa autenticada grave e leia somente o próprio perfil v�
   const snapshot = await assertSucceeds(getDoc(profile));
 
   assert.equal(snapshot.data()?.email, 'ana@example.com');
+});
+
+test('permite trocar somente para um dos temas conhecidos', async () => {
+  const ana = testEnvironment.authenticatedContext('ana').firestore();
+  const profile = doc(ana, 'profiles/ana');
+
+  await assertSucceeds(setDoc(profile, validProfile));
+  await assertSucceeds(
+    setDoc(profile, { themeId: 'roasted-coffee', updatedAt: serverTimestamp() }, { merge: true }),
+  );
+  await assertFails(
+    setDoc(profile, { themeId: 'theme-inventado', updatedAt: serverTimestamp() }, { merge: true }),
+  );
 });
 
 test('nega perfil anônimo, de outra pessoa ou com campos inesperados', async () => {

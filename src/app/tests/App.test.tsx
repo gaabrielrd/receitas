@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
 import { AppProviders } from '@/app/providers';
 import { FakeAuthService, type AuthProfile } from '@/features/auth';
+import { FakeThemePreferencesService } from '@/features/themes';
 import { createFakeAppServices } from '@/test/fakes';
 
 import { appRoutes } from '../routes';
@@ -22,7 +23,11 @@ function renderRoute(route = '/', initialProfile: AuthProfile | null = null) {
   return {
     user: userEvent.setup(),
     ...render(
-      <AppProviders authService={authService} services={createFakeAppServices()}>
+      <AppProviders
+        authService={authService}
+        services={createFakeAppServices()}
+        themePreferencesService={new FakeThemePreferencesService()}
+      >
         <RouterProvider router={router} />
       </AppProviders>,
     ),

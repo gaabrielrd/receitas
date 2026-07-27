@@ -10,7 +10,7 @@
   top: 0.75rem;
   left: 0.75rem;
   padding: 0.65rem 0.9rem;
-  color: var(--color-surface);
+  color: var(--color-background);
   background: var(--color-ink);
   border-radius: var(--radius-small);
   transform: translateY(-180%);
@@ -48,7 +48,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent-strong);
   border-radius: 42% 58% 52% 48%;
   transform: rotate(-4deg);
@@ -92,8 +92,8 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.65rem 1rem;
-  color: #533712;
-  background: #f8e6b8;
+  color: var(--color-warning-ink);
+  background: var(--color-warning-background);
   font-size: 0.875rem;
   text-align: center;
 }
@@ -151,7 +151,7 @@
   gap: 0.55rem;
   margin-top: 1.75rem;
   padding: 0.7rem 1rem;
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent-strong);
   border-radius: var(--radius-small);
   font-weight: 750;
@@ -161,7 +161,7 @@
 }
 
 .primaryLink:hover {
-  background: #234c39;
+  background: var(--color-accent-hover);
   transform: translateY(-1px);
 }
 

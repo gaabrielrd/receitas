@@ -1,7 +1,7 @@
 .button {
   min-height: 2.75rem;
   padding: 0.65rem 1rem;
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent-strong);
   border: 1px solid transparent;
   border-radius: var(--radius-small);
@@ -19,7 +19,7 @@
 }
 
 .primary:hover:not(:disabled) {
-  background: #234c39;
+  background: var(--color-accent-hover);
 }
 
 .secondary {

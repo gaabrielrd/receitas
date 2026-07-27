@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { AppProviders } from '@/app/providers';
 import { FakeAuthService } from '@/features/auth';
+import { FakeThemePreferencesService } from '@/features/themes';
 
 import { createFakeAppServices } from './fakes';
 
@@ -14,9 +15,14 @@ import { createFakeAppServices } from './fakes';
  */
 function AllProviders({ children }: { children: ReactNode }) {
   const [authService] = useState(() => new FakeAuthService());
+  const [themePreferencesService] = useState(() => new FakeThemePreferencesService());
 
   return (
-    <AppProviders authService={authService} services={createFakeAppServices()}>
+    <AppProviders
+      authService={authService}
+      services={createFakeAppServices()}
+      themePreferencesService={themePreferencesService}
+    >
       <MemoryRouter>{children}</MemoryRouter>
     </AppProviders>
   );

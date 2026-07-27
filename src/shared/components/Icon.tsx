@@ -10,6 +10,8 @@ import inbox from '@material-symbols/svg-400/rounded/inbox.svg';
 import installDesktop from '@material-symbols/svg-400/rounded/install_desktop.svg';
 import login from '@material-symbols/svg-400/rounded/login.svg';
 import logout from '@material-symbols/svg-400/rounded/logout.svg';
+import expandMore from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg';
+import palette from '@material-symbols/svg-400/rounded/palette.svg';
 import progressActivity from '@material-symbols/svg-400/rounded/progress_activity.svg';
 import route from '@material-symbols/svg-400/rounded/route.svg';
 import skillet from '@material-symbols/svg-400/rounded/skillet.svg';
@@ -24,11 +26,13 @@ const icons = {
   cloud_off: cloudOff,
   cloud_sync: cloudSync,
   error,
+  expand_more: expandMore,
   group,
   inbox,
   install_desktop: installDesktop,
   login,
   logout,
+  palette,
   progress_activity: progressActivity,
   route,
   skillet,

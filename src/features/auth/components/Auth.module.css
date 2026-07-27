@@ -142,7 +142,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent-strong);
   font-weight: 800;
 }
