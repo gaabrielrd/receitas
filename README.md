@@ -1,4 +1,4 @@
-# web-project-template
+# Receitas
 
 Template de projeto front-end em React + TypeScript + Vite, pensado para pessoas que constroem interfaces com a ajuda de agentes de código. Vem com organização de pastas, padrões de qualidade e instruções para agentes já prontos.
 

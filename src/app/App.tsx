@@ -1,9 +1,6 @@
-// App: layout principal da aplicacao e roteamento base.
-import { Outlet } from 'react-router-dom';
-import { ErrorBoundary } from '@/shared/components';
 import styles from './App.module.css';
 
-const PROJECT_NAME = 'Web Project Template';
+const PROJECT_NAME = 'Receitas';
 
 export function App() {
   return (
@@ -11,13 +8,10 @@ export function App() {
       <header className={styles.header}>
         <h1>{PROJECT_NAME}</h1>
         <p className={styles.status}>
-          <span className={styles.dot} aria-hidden="true" />O template está funcionando.
+          <span className={styles.dot} aria-hidden="true" />O projeto está pronto para sua primeira
+          feature.
         </p>
       </header>
-
-      <ErrorBoundary>
-        <Outlet />
-      </ErrorBoundary>
     </main>
   );
 }

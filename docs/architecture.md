@@ -1,6 +1,6 @@
 # Arquitetura
 
-Este documento descreve como o código do `web-project-template` é organizado e as regras que mantêm o projeto simples e sustentável.
+Este documento descreve como o código do `Receitas` é organizado e as regras que mantêm o projeto simples e sustentável.
 
 ## Princípios
 
@@ -21,7 +21,6 @@ Este arquivo continua sendo a fonte das decisões técnicas. A `plan-app` deve p
 src/
 ├── app/          # composição geral: providers, rotas, layout — sem regra de negócio
 ├── features/     # cada capacidade do produto em sua própria pasta
-│   └── notes/    # demonstração canônica; removida por --remove-example
 ├── shared/       # reutilizável e neutro: components, hooks, lib, styles, types
 ├── test/         # setup.ts e render.tsx (utilidades de teste)
 └── main.tsx      # ponto de entrada da aplicação
@@ -69,13 +68,100 @@ Todo acesso a APIs passa por serviços dentro da feature (`services/`). Os compo
 
 ## Armazenamento
 
-Persistência local (ex.: `localStorage`) fica isolada em adaptadores/repositórios. Dados lidos na fronteira são validados antes de entrar no modelo. O exemplo de notas grava um envelope versionado com revisão monotônica, migra automaticamente o array legado, preserva dados inválidos em uma chave de backup e rejeita gravações feitas sobre uma revisão antiga. Eventos de `storage` sincronizam abas abertas. Falhas de leitura, conflito e escrita têm códigos estáveis e são apresentadas pela interface; uma operação nunca confirma sucesso antes da persistência terminar.
+Persistência local, quando necessária, fica isolada em adaptadores/repositórios. Dados lidos na fronteira são validados antes de entrar no modelo. No Receitas, os dados compartilhados ficam no Firebase; armazenamento do navegador limita-se ao cache offline gerenciado e a preferências locais não sensíveis. Falhas de leitura, conflito e escrita têm códigos estáveis e são apresentadas pela interface; uma operação nunca confirma sucesso antes da persistência terminar.
 
 Novas versões do formato persistido devem ter migração explícita e teste do formato anterior. Nunca apague silenciosamente dados que não puderem ser interpretados.
 
 ## Estado
 
 O estado é local aos componentes ou às features. Não usamos gerenciador global de estado por padrão. Se, no futuro, a complexidade justificar, a decisão deve ser registrada em um ADR.
+
+## Decisões do produto
+
+### Limite do sistema e interfaces
+
+O Receitas é uma PWA em português do Brasil para grupos privados criarem receitas e acompanharem sessões de preparo colaborativas. A interface React roda no navegador; Firebase e Stripe fornecem os serviços gerenciados. A primeira versão atende celulares e computadores nas duas versões mais recentes de Chrome, Safari, Edge e Firefox e é distribuída como aplicação estática pelo Firebase Hosting.
+
+O backend gerenciado é uma exceção aprovada ao limite original do template. Ele é necessário para colaboração remota, imagens, cotas individuais de IA, segredos e webhooks de assinatura. Não haverá servidor de aplicação geral nem painel administrativo próprio.
+
+### Mapa de features
+
+| Feature         | Responsabilidade                                                        | Dependências externas                          |
+| --------------- | ----------------------------------------------------------------------- | ---------------------------------------------- |
+| `auth`          | Login Google, sessão autenticada e exclusão da conta                    | Firebase Authentication                        |
+| `groups`        | Grupos, propriedade, participantes e convites de sete dias              | Firestore                                      |
+| `recipes`       | Receita reutilizável, ingredientes, etapas, revisões e imagem           | Firestore e Storage                            |
+| `preparations`  | Sessões, checklists, cronômetros, histórico e colaboração em tempo real | Firestore                                      |
+| `ai-generation` | Prévia de receita, geração de imagem e apresentação das cotas           | Cloud Functions, Gemini e Firestore            |
+| `subscriptions` | Plano atual, Checkout, Portal do Cliente e estados de cobrança          | Extensão Firebase–Stripe e Firestore           |
+| `legal`         | Privacidade, Termos e Assinatura/Cancelamento                           | Conteúdo estático revisado antes do lançamento |
+
+Cada feature expõe somente seu `index.ts`. Dependências entre capacidades passam por tipos e funções públicas; nenhuma feature importa componentes, modelos ou serviços internos de outra.
+
+### Responsabilidades internas e rotas
+
+- `model/` contém tipos, validação e regras puras: receita válida, permissões, transições da sessão, revisão concorrente, cotas e estados de assinatura.
+- `services/` contém adaptadores para Authentication, Firestore, Storage, callable Cloud Functions e extensão Stripe. Componentes nunca chamam SDKs ou `fetch` diretamente.
+- `components/` contém telas e feedback observável, inclusive carregando, vazio, sucesso, erro, offline, conflito e sem permissão.
+- `app/routes/` compõe as rotas de entrada, grupos, receitas, sessões, conta, assinatura e páginas legais. Rotas não contêm regra de negócio.
+- Interfaces públicas das features fornecem componentes de rota, tipos compartilháveis e operações de alto nível necessárias à composição.
+
+### Dados e persistência
+
+O modelo persistido possui as entidades lógicas perfil, grupo, participação, convite, receita, sessão de preparo, consumo mensal de IA e assinatura. Documentos do Firestore devem ser versionados quando houver formato sujeito a migração e validados na fronteira antes de entrar nos modelos.
+
+- Grupos referenciam proprietária e participantes; receitas e sessões pertencem a exatamente um grupo.
+- Receitas guardam uma revisão monotônica. O salvamento compara a revisão lida com a atual e rejeita sobrescrita concorrente, preservando a entrada local para revisão.
+- Uma sessão recebe uma cópia ordenada dos ingredientes e etapas da receita no momento em que começa. Alterar a receita depois não modifica sessões existentes.
+- Atualizações de checklist registram estado, pessoa e horário. Para o mesmo item, a gravação mais recente prevalece.
+- Imagens ficam no Firebase Storage; o Firestore mantém somente metadados e referência ao objeto.
+- Contadores mensais de IA são gravados apenas pelo servidor e reiniciados à 0h do primeiro dia do mês no fuso `America/Sao_Paulo`. O cliente pode exibi-los, mas não conceder ou consumir cota por conta própria.
+- Status de assinatura sincronizado por webhook é a fonte de verdade para o plano; o retorno do Checkout nunca concede Premium sozinho.
+
+Dados compartilhados permanecem no grupo quando uma conta é excluída, com autoria anonimizada. A exclusão de grupo remove seus dados e imagens relacionados. Registros mantidos pelo Stripe ou por obrigação legal seguem a retenção do provedor e não são tratados como dados ativos do app.
+
+### Fluxos externos
+
+#### Autenticação e autorização
+
+O Firebase Authentication identifica a pessoa com Google. Regras do Firestore e Storage autorizam acesso pela participação no grupo; apenas a proprietária gerencia participantes e apenas o autor exclui sua receita. App Check com reCAPTCHA Enterprise reduz chamadas originadas fora do app.
+
+#### Colaboração e offline
+
+Listeners do Firestore atualizam receitas e sessões online. Eventos remotos de checklist produzem toast de cinco segundos com pessoa, ação e horário, sem mover o foco. A persistência offline permite consultar dados já carregados e enfileirar marcações; operações pendentes ficam visíveis até confirmação. Login, convites, edição estrutural, imagens, IA e pagamentos permanecem indisponíveis sem conexão.
+
+#### Geração por IA
+
+O navegador chama uma callable Cloud Function autenticada e protegida por App Check. A função usa transação no Firestore para verificar plano e consumo e reservar uma unidade da cota, rejeita limites esgotados, acessa o Gemini com credenciais do Secret Manager e confirma o consumo somente quando a geração termina. Uma falha libera a reserva sem consumir a cota. Respostas de receita seguem um formato estruturado; imagens são geradas em resolução 1K e armazenadas no Storage. Toda resposta volta como prévia editável e nunca é salva automaticamente.
+
+Essa fronteira substitui a chamada direta do navegador ao Firebase AI Logic porque a limitação nativa por usuário não distingue cotas mensais Free e Premium.
+
+#### Assinaturas
+
+A extensão gerenciada Run Payments with Stripe fornece Cloud Functions para Checkout, Portal do Cliente e webhooks. O Stripe recebe os dados de pagamento; o app persiste somente identificadores e estados necessários. Eventos válidos ativam, renovam, encerram ou rebaixam a assinatura. Segredos ficam no Secret Manager.
+
+### Estado e consistência
+
+Estado efêmero permanece nos componentes ou na feature. Firestore é a fonte do estado colaborativo; Stripe é a fonte do ciclo de cobrança. Não será adicionado gerenciador global por padrão. Providers em `app/` podem expor clientes configurados e a sessão autenticada, sem concentrar regra de negócio.
+
+Operações otimistas só mostram confirmação definitiva depois da persistência. Conflitos estruturais, falhas de sincronização e estados pendentes têm códigos estáveis nos serviços e mensagens compreensíveis na interface.
+
+### Distribuição, operação e qualidade
+
+- O bundle da PWA é publicado no Firebase Hosting; Functions, Firestore, Storage, Authentication, App Check, Secret Manager e a extensão Stripe ficam no mesmo ecossistema gerenciado.
+- Ambientes de desenvolvimento e produção usam projetos Firebase e credenciais Stripe separados. Nenhum segredo usa variável `VITE_` ou entra no repositório.
+- Alertas de orçamento, cotas dos provedores e observabilidade de Functions, Gemini, Firestore e Stripe devem ser habilitados antes do lançamento.
+- O app atende WCAG 2.2 AA, uso por teclado e leitor de tela, foco visível e movimento reduzido.
+- Core Web Vitals devem permanecer na faixa “boa”; mudanças online devem aparecer em até dois segundos sob conexão estável.
+- Privacidade, Termos e Assinatura/Cancelamento são páginas públicas em pt-BR e exigem revisão jurídica antes da publicação comercial.
+
+### Restrições e trade-offs
+
+- Imagens geradas usam uma capacidade do Gemini sujeita a cobrança e mudança do provedor; cotas mensais e alertas limitam a exposição financeira.
+- O Premium de R$ 4,90 é individual. O resultado salvo pertence ao grupo, mas o consumo pertence a quem pediu a geração.
+- A PWA reduz custo de distribuição, mas não promete comportamento idêntico a aplicativo nativo nem funcionamento integral offline.
+- Stripe e Firebase reduzem código próprio, mas criam dependência operacional desses provedores.
+- Catálogo público, recursos sociais, planejamento, notificações externas, painel administrativo e múltiplos planos ficam fora da primeira versão.
 
 ## Testes
 

@@ -1,5 +1,5 @@
 {
-  "name": "web-project-template",
+  "name": "receitas",
   "private": true,
   "version": "0.0.0",
   "license": "UNLICENSED",
@@ -66,5 +66,6 @@
     "*.{css,json,md}": [
       "prettier --write"
     ]
-  }
+  },
+  "description": "Crie receitas e acompanhe o preparo em tempo real"
 }
