@@ -1,5 +1,6 @@
 import type { CSSProperties, HTMLAttributes } from 'react';
 
+import arrowBack from '@material-symbols/svg-400/rounded/arrow_back.svg';
 import arrowForward from '@material-symbols/svg-400/rounded/arrow_forward.svg';
 import checkCircle from '@material-symbols/svg-400/rounded/check_circle.svg';
 import cloudOff from '@material-symbols/svg-400/rounded/cloud_off.svg';
@@ -11,16 +12,21 @@ import installDesktop from '@material-symbols/svg-400/rounded/install_desktop.sv
 import login from '@material-symbols/svg-400/rounded/login.svg';
 import logout from '@material-symbols/svg-400/rounded/logout.svg';
 import expandMore from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg';
+import playArrow from '@material-symbols/svg-400/rounded/play_arrow.svg';
 import palette from '@material-symbols/svg-400/rounded/palette.svg';
 import progressActivity from '@material-symbols/svg-400/rounded/progress_activity.svg';
+import refresh from '@material-symbols/svg-400/rounded/refresh.svg';
 import route from '@material-symbols/svg-400/rounded/route.svg';
 import skillet from '@material-symbols/svg-400/rounded/skillet.svg';
 import shieldPerson from '@material-symbols/svg-400/rounded/shield_person.svg';
 import soupKitchen from '@material-symbols/svg-400/rounded/soup_kitchen.svg';
+import stop from '@material-symbols/svg-400/rounded/stop.svg';
+import undo from '@material-symbols/svg-400/rounded/undo.svg';
 
 import styles from './Icon.module.css';
 
 const icons = {
+  arrow_back: arrowBack,
   arrow_forward: arrowForward,
   check_circle: checkCircle,
   cloud_off: cloudOff,
@@ -33,11 +39,15 @@ const icons = {
   login,
   logout,
   palette,
+  play_arrow: playArrow,
   progress_activity: progressActivity,
+  refresh,
   route,
   skillet,
   shield_person: shieldPerson,
   soup_kitchen: soupKitchen,
+  stop,
+  undo,
 } as const;
 
 export type IconName = keyof typeof icons;

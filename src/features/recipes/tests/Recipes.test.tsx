@@ -16,6 +16,7 @@ import {
 } from '../model';
 import { RecipesProvider } from '../RecipesProvider';
 import { FakeRecipesService, RecipesError } from '../services';
+import { PreparationsProvider, FakePreparationsService } from '@/features/preparations';
 
 const profile: AuthProfile = {
   uid: 'ana',
@@ -52,9 +53,11 @@ function renderRecipes(service = new FakeRecipesService()) {
       <AuthProvider service={new FakeAuthService({ initialProfile: profile })}>
         <GroupsProvider service={new FakeGroupsService([group])}>
           <RecipesProvider service={service}>
-            <MemoryRouter>
-              <RecipesPage />
-            </MemoryRouter>
+            <PreparationsProvider service={new FakePreparationsService()}>
+              <MemoryRouter>
+                <RecipesPage />
+              </MemoryRouter>
+            </PreparationsProvider>
           </RecipesProvider>
         </GroupsProvider>
       </AuthProvider>,

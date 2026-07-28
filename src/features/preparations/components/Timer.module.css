@@ -1,0 +1,76 @@
+.timerContainer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.startButton,
+.stopButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    opacity 0.2s;
+}
+
+.startButton {
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
+.startButton:hover {
+  background-color: var(--color-surface-container-highest);
+}
+
+.stopButton {
+  background-color: transparent;
+  color: var(--color-on-surface-variant);
+  padding: 0.25rem;
+  border-radius: 50%;
+}
+
+.stopButton:hover {
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
+.runningContainer,
+.finishedContainer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.runningContainer {
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.finishedContainer {
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.timeLeft {
+  font-family: monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0 0.5rem;
+}
+
+.finishedText {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0 0.5rem;
+}

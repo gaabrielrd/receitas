@@ -6,6 +6,7 @@ import { PublicLayout } from '@/app/layouts/PublicLayout';
 import { LoginPage, RequireAnonymous, RequireAuthentication } from '@/features/auth';
 import { AcceptInvitationPage, GroupsPage } from '@/features/groups';
 import { RecipesPage } from '@/features/recipes';
+import { PreparationSession } from '@/features/preparations';
 
 import { FoundationPage } from './FoundationPage';
 import { NotFoundPage } from './NotFoundPage';
@@ -35,6 +36,7 @@ export const appRoutes: RouteObject[] = [
             children: [
               { index: true, element: <GroupsPage /> },
               { path: 'receitas', element: <RecipesPage /> },
+              { path: 'preparo/:id', element: <PreparationSession /> },
               { path: 'convite/:inviteCode', element: <AcceptInvitationPage /> },
             ],
           },

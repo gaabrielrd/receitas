@@ -1,5 +1,7 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+
+import { usePreparations } from '@/features/preparations';
 
 import { useAuth } from '@/features/auth';
 import { useGroups } from '@/features/groups';
@@ -379,6 +381,8 @@ function RecipeDetail({
 }) {
   const { session } = useAuth();
   const { remove, status } = useRecipes();
+  const { start } = usePreparations();
+  const navigate = useNavigate();
   const canDelete = session.status === 'authenticated' && recipe.authorId === session.profile.uid;
 
   async function confirmDelete() {
@@ -411,6 +415,20 @@ function RecipeDetail({
         <div className={styles.detailActions}>
           <Button variant="secondary" onClick={onClose}>
             Voltar
+          </Button>
+          <Button
+            onClick={() =>
+              void (async () => {
+                try {
+                  const prepId = await start(recipe);
+                  void navigate(`/app/preparo/${prepId}`);
+                } catch (error) {
+                  console.error(error);
+                }
+              })()
+            }
+          >
+            Iniciar Preparo
           </Button>
           <Button onClick={onEdit}>Editar</Button>
           {canDelete ? (

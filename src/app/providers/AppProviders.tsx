@@ -5,6 +5,11 @@ import { AuthProvider, FirebaseAuthService, type AuthService } from '@/features/
 import { FirebaseGroupsService, GroupsProvider, type GroupsService } from '@/features/groups';
 import { FirebaseRecipesService, RecipesProvider, type RecipesService } from '@/features/recipes';
 import {
+  FirebasePreparationsService,
+  PreparationsProvider,
+  type PreparationsService,
+} from '@/features/preparations';
+import {
   FirebaseThemePreferencesService,
   ThemeProvider,
   type ThemePreferencesService,
@@ -20,6 +25,7 @@ interface AppProvidersProps {
   environment?: Record<string, unknown>;
   groupsService?: GroupsService;
   recipesService?: RecipesService;
+  preparationsService?: PreparationsService;
   services?: AppServices;
   themePreferencesService?: ThemePreferencesService;
 }
@@ -30,6 +36,7 @@ export function AppProviders({
   environment = import.meta.env,
   groupsService: injectedGroupsService,
   recipesService: injectedRecipesService,
+  preparationsService: injectedPreparationsService,
   services: injectedServices,
   themePreferencesService: injectedThemePreferencesService,
 }: AppProvidersProps) {
@@ -53,6 +60,9 @@ export function AppProviders({
             injectedServices.database.client,
             injectedServices.files.client,
           ),
+        preparationsService:
+          injectedPreparationsService ??
+          new FirebasePreparationsService(injectedServices.database.client),
         themePreferencesService:
           injectedThemePreferencesService ??
           new FirebaseThemePreferencesService(injectedServices.database.client),
@@ -78,6 +88,8 @@ export function AppProviders({
         recipesService:
           injectedRecipesService ??
           new FirebaseRecipesService(services.database.client, services.files.client),
+        preparationsService:
+          injectedPreparationsService ?? new FirebasePreparationsService(services.database.client),
         themePreferencesService:
           injectedThemePreferencesService ??
           new FirebaseThemePreferencesService(services.database.client),
@@ -97,6 +109,7 @@ export function AppProviders({
     injectedAuthService,
     injectedGroupsService,
     injectedRecipesService,
+    injectedPreparationsService,
     injectedServices,
     injectedThemePreferencesService,
   ]);
@@ -120,7 +133,11 @@ export function AppProviders({
       <AuthProvider service={runtime.authService}>
         <ThemeProvider service={runtime.themePreferencesService}>
           <GroupsProvider service={runtime.groupsService}>
-            <RecipesProvider service={runtime.recipesService}>{children}</RecipesProvider>
+            <RecipesProvider service={runtime.recipesService}>
+              <PreparationsProvider service={runtime.preparationsService}>
+                {children}
+              </PreparationsProvider>
+            </RecipesProvider>
           </GroupsProvider>
         </ThemeProvider>
       </AuthProvider>

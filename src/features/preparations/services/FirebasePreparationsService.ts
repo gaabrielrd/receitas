@@ -1,0 +1,114 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  setDoc,
+  deleteDoc,
+  type Firestore,
+} from 'firebase/firestore';
+
+import { parsePreparation, PREPARATION_DOCUMENT_VERSION, type Preparation } from '../model';
+import {
+  PreparationsError,
+  type PreparationsObserver,
+  type PreparationsService,
+} from './PreparationsService';
+
+function translatedError(error: unknown) {
+  if (error instanceof PreparationsError) return error;
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String(error.code)
+      : 'preparations/unknown';
+  if (code.includes('permission-denied') || code.includes('unauthorized')) {
+    return new PreparationsError(
+      'Você não tem permissão para acessar esta sessão de preparo.',
+      'preparations/permission',
+    );
+  }
+  return new PreparationsError('Erro ao salvar ou carregar sessão de preparo.', code);
+}
+
+export class FirebasePreparationsService implements PreparationsService {
+  private readonly database: Firestore;
+
+  public constructor(database: Firestore) {
+    this.database = database;
+  }
+
+  public observePreparations(groupId: string, observer: PreparationsObserver) {
+    return onSnapshot(
+      query(
+        collection(this.database, 'groups', groupId, 'preparations'),
+        orderBy('updatedAt', 'desc'),
+      ),
+      (snapshot) => {
+        observer.next(
+          snapshot.docs
+            .map((item) => parsePreparation(groupId, item.id, item.data()))
+            .filter((item): item is Preparation => item !== null),
+        );
+      },
+      (error) => observer.error(translatedError(error)),
+    );
+  }
+
+  public observePreparation(
+    groupId: string,
+    preparationId: string,
+    observer: {
+      next(preparation: Preparation | null): void;
+      error(error: PreparationsError): void;
+    },
+  ) {
+    return onSnapshot(
+      doc(this.database, 'groups', groupId, 'preparations', preparationId),
+      (snapshot) => {
+        if (!snapshot.exists()) {
+          observer.next(null);
+          return;
+        }
+        observer.next(parsePreparation(groupId, snapshot.id, snapshot.data()));
+      },
+      (error) => observer.error(translatedError(error)),
+    );
+  }
+
+  public async savePreparation(preparation: Preparation): Promise<void> {
+    try {
+      const docRef = doc(
+        this.database,
+        'groups',
+        preparation.groupId,
+        'preparations',
+        preparation.id,
+      );
+
+      const data = {
+        version: PREPARATION_DOCUMENT_VERSION,
+        snapshot: preparation.snapshot,
+        status: preparation.status,
+        checkedIngredients: preparation.checkedIngredients,
+        checkedSteps: preparation.checkedSteps,
+        startedBy: preparation.startedBy,
+        completedBy: preparation.completedBy,
+        createdAt: preparation.createdAt,
+        updatedAt: preparation.updatedAt,
+      };
+
+      await setDoc(docRef, data);
+    } catch (error) {
+      throw translatedError(error);
+    }
+  }
+
+  public async deletePreparation(preparationId: string, groupId: string): Promise<void> {
+    try {
+      await deleteDoc(doc(this.database, 'groups', groupId, 'preparations', preparationId));
+    } catch (error) {
+      throw translatedError(error);
+    }
+  }
+}
