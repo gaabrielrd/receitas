@@ -1,16 +1,26 @@
 .button {
-  min-height: 2.75rem;
-  padding: 0.65rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--color-on-accent);
   background: var(--color-accent-strong);
   border: 1px solid transparent;
   border-radius: var(--radius-small);
-  font-weight: 700;
   cursor: pointer;
   transition:
     background-color 160ms ease,
     color 160ms ease,
-    border-color 160ms ease;
+    border-color 160ms ease,
+    transform 100ms ease;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button:disabled {

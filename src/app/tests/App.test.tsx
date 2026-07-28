@@ -55,7 +55,7 @@ describe('App', () => {
   it('abre a área autenticada e apresenta a identidade ativa', async () => {
     renderRoute('/app', profile);
 
-    expect(await screen.findByLabelText('Área compartilhada')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Área de trabalho')).toBeInTheDocument();
     expect(screen.getByText('Ana Cozinha')).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'Reúna quem vai cozinhar' }),

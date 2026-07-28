@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 
 import { useGroups } from '@/features/groups';
 import { Icon } from '@/shared/components/Icon';
+import { ToastContainer } from '@/shared/components/Toast';
 
 import { usePreparations } from '../preparationsContext';
 import { canCompletePreparation } from '../model';
@@ -13,8 +14,16 @@ export function PreparationSession() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { selectedGroup } = useGroups();
-  const { preparations, status, toggleIngredient, toggleStep, complete, reopen } =
-    usePreparations();
+  const {
+    preparations,
+    toasts,
+    status,
+    toggleIngredient,
+    toggleStep,
+    complete,
+    reopen,
+    dismissToast,
+  } = usePreparations();
   const [reopenConfirm, setReopenConfirm] = useState(false);
 
   const preparation = preparations.find((p) => p.id === id);
@@ -75,6 +84,11 @@ export function PreparationSession() {
         </button>
         <div className={styles.titleContainer}>
           <h1 className={styles.title}>{preparation.snapshot.name}</h1>
+          {preparation.hasPendingWrites && (
+            <span className={styles.pendingBadge} title="Alterações pendentes de sincronização">
+              <Icon name="cloud_sync" /> Sincronizando…
+            </span>
+          )}
           {isCompleted && (
             <span className={styles.statusBadge}>
               <Icon name="check_circle" /> Concluído por {preparation.completedBy?.authorName}
@@ -176,6 +190,8 @@ export function PreparationSession() {
           </div>
         )}
       </footer>
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

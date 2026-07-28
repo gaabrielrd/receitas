@@ -2,6 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
+import { ThemeProvider, FakeThemePreferencesService } from '@/features/themes';
+
 import { AuthProvider } from '../AuthProvider';
 import { AccountSummary } from '../components/AccountSummary';
 import { LoginPage } from '../components/LoginPage';
@@ -44,7 +46,9 @@ function renderAuthRoute(service: FakeAuthService, initialEntry = '/app') {
     user: userEvent.setup(),
     ...render(
       <AuthProvider service={service}>
-        <RouterProvider router={router} />
+        <ThemeProvider service={new FakeThemePreferencesService()}>
+          <RouterProvider router={router} />
+        </ThemeProvider>
       </AuthProvider>,
     ),
   };
@@ -125,7 +129,8 @@ describe('fluxo de sessão', () => {
     const service = new FakeAuthService({ initialProfile: profile });
     const { user } = renderAuthRoute(service);
 
-    await user.click(await screen.findByRole('button', { name: 'Sair' }));
+    await user.click(await screen.findByText('Ana Cozinha'));
+    await user.click(await screen.findByRole('button', { name: /Sair/i }));
 
     expect(await screen.findByRole('button', { name: 'Entrar com Google' })).toBeInTheDocument();
     expect(screen.queryByText('Conteúdo privado')).not.toBeInTheDocument();
@@ -136,7 +141,8 @@ describe('fluxo de sessão', () => {
     service.setSignOutError(new AuthFlowError('Não foi possível sair.', 'auth/network'));
     const { user } = renderAuthRoute(service);
 
-    await user.click(await screen.findByRole('button', { name: 'Sair' }));
+    await user.click(await screen.findByText('Ana Cozinha'));
+    await user.click(await screen.findByRole('button', { name: /Sair/i }));
 
     expect(screen.getByText('Conteúdo privado')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível sair.');

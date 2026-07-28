@@ -222,6 +222,42 @@ test('somente o autor exclui a receita e pessoas de fora não leem', async () =>
   await assertSucceeds(deleteDoc(doc(ana, 'groups/cozinha/recipes/bolo')));
 });
 
+function validPreparation(authorId = 'ana') {
+  return {
+    version: 1,
+    snapshot: {
+      recipeId: 'bolo',
+      name: 'Bolo de milho',
+      servings: 8,
+      ingredients: [],
+      steps: [],
+    },
+    status: 'active',
+    checkedIngredients: [],
+    checkedSteps: [],
+    startedBy: {
+      authorId,
+      authorName: 'Ana',
+      at: Timestamp.fromDate(new Date('2026-07-27T12:00:00Z')),
+    },
+    completedBy: null,
+    lastUpdatedBy: null,
+    createdAt: Timestamp.fromDate(new Date('2026-07-27T12:00:00Z')),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+test('participantes criam e leem preparos da cozinha', async () => {
+  const ana = testEnvironment.authenticatedContext('ana').firestore();
+  const bia = testEnvironment.authenticatedContext('bia').firestore();
+  const caio = testEnvironment.authenticatedContext('caio').firestore();
+  const prepRef = doc(ana, 'groups/cozinha/preparations/p1');
+
+  await assertSucceeds(setDoc(prepRef, validPreparation('ana')));
+  await assertSucceeds(getDoc(doc(bia, 'groups/cozinha/preparations/p1')));
+  await assertFails(getDoc(doc(caio, 'groups/cozinha/preparations/p1')));
+});
+
 test('Storage aceita somente imagens pequenas de participantes', async () => {
   const ana = testEnvironment.authenticatedContext('ana').storage();
   const bia = testEnvironment.authenticatedContext('bia').storage();

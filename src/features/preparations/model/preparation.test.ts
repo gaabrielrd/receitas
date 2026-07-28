@@ -6,6 +6,7 @@ import {
   canCompletePreparation,
   completePreparation,
   reopenPreparation,
+  detectRemoteAction,
 } from './preparation';
 
 describe('Preparation Model', () => {
@@ -101,5 +102,19 @@ describe('Preparation Model', () => {
     preparation = reopenPreparation(preparation);
     expect(preparation.status).toBe('active');
     expect(preparation.completedBy).toBeNull();
+  });
+
+  it('detecta ações remotas de outros usuários para notificações toast', () => {
+    const prepInitial = startPreparation('prep-1', 'group-1', dummyRecipe, 'user-1', 'Ana');
+    const prepRemoteCheck = toggleIngredient(prepInitial, 'ing-1', 'user-2', 'Bruno');
+
+    const remoteAction = detectRemoteAction(prepInitial, prepRemoteCheck, 'user-1');
+    expect(remoteAction).not.toBeNull();
+    expect(remoteAction?.authorName).toBe('Bruno');
+    expect(remoteAction?.action).toBe('marcou "Cenoura"');
+
+    // Ações do próprio usuário não devem gerar evento remoto
+    const ownAction = detectRemoteAction(prepInitial, prepRemoteCheck, 'user-2');
+    expect(ownAction).toBeNull();
   });
 });

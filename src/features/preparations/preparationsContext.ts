@@ -1,11 +1,13 @@
 import { createContext, useContext } from 'react';
 
+import type { ToastMessage } from '@/shared/components';
 import type { Preparation, PreparationSnapshotIngredient, PreparationSnapshotStep } from './model';
 
 export type PreparationsStatus = 'loading' | 'ready' | 'error' | 'saving';
 
 export interface PreparationsContextType {
   preparations: readonly Preparation[];
+  toasts: readonly ToastMessage[];
   status: PreparationsStatus;
   error: string | null;
   warning: string | null;
@@ -20,6 +22,7 @@ export interface PreparationsContextType {
   toggleStep: (preparation: Preparation, stepId: string) => Promise<void>;
   complete: (preparation: Preparation) => Promise<void>;
   reopen: (preparation: Preparation) => Promise<void>;
+  dismissToast: (id: string) => void;
   clearFeedback: () => void;
 }
 

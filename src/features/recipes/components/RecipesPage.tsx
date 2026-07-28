@@ -6,6 +6,8 @@ import { usePreparations } from '@/features/preparations';
 import { useAuth } from '@/features/auth';
 import { useGroups } from '@/features/groups';
 import { Button, Icon, StatusView } from '@/shared/components';
+import { getStorage, ref, getBytes } from 'firebase/storage';
+import { AIGeneratorDialog, type GeneratedRecipePreview } from '../../ai-generation';
 
 import {
   createRecipeDraft,
@@ -39,14 +41,26 @@ function move<T>(items: readonly T[], index: number, direction: -1 | 1) {
   return next;
 }
 
-function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () => void }) {
+function RecipeEditor({
+  recipe,
+  initialAiData,
+  onClose,
+  onOpenAiDialog,
+}: {
+  recipe: Recipe | null;
+  initialAiData?: { draft: RecipeDraft; file?: File };
+  onClose: () => void;
+  onOpenAiDialog: () => void;
+}) {
   const { conflict, error, save, status } = useRecipes();
   const [baseRecipe, setBaseRecipe] = useState(recipe);
   const [draft, setDraft] = useState<RecipeDraft>(() =>
-    recipe ? draftFrom(recipe) : createRecipeDraft(),
+    initialAiData ? initialAiData.draft : recipe ? draftFrom(recipe) : createRecipeDraft(),
   );
   const [errors, setErrors] = useState<RecipeValidationErrors>({});
-  const [imageChange, setImageChange] = useState<RecipeImageChange>({ type: 'keep' });
+  const [imageChange, setImageChange] = useState<RecipeImageChange>(() =>
+    initialAiData?.file ? { type: 'replace', file: initialAiData.file } : { type: 'keep' },
+  );
   const [imageIssue, setImageIssue] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -111,7 +125,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
           <p className={styles.eyebrow}>{baseRecipe ? 'Editar receita' : 'Nova receita'}</p>
           <h1>{baseRecipe ? baseRecipe.name : 'Anote o que vamos cozinhar'}</h1>
         </div>
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="secondary" icon="arrow_back" onClick={onClose}>
           Fechar
         </Button>
       </header>
@@ -120,7 +134,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
         <div className={styles.feedback} role="alert">
           <span>{error}</span>
           {conflict ? (
-            <Button variant="secondary" onClick={loadConflict}>
+            <Button variant="secondary" icon="refresh" onClick={loadConflict}>
               Carregar versão atual
             </Button>
           ) : null}
@@ -130,15 +144,21 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
       <div className={styles.primaryFields}>
         <label>
           <span>Nome da receita</span>
-          <input
-            name="recipe-name"
-            aria-label="Nome da receita"
-            value={draft.name}
-            maxLength={120}
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? 'recipe-name-error' : undefined}
-            onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-          />
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <input
+              name="recipe-name"
+              aria-label="Nome da receita"
+              value={draft.name}
+              maxLength={120}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'recipe-name-error' : undefined}
+              onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              style={{ flex: 1 }}
+            />
+            <Button type="button" variant="secondary" icon="auto_awesome" onClick={onOpenAiDialog}>
+              Gerar com IA
+            </Button>
+          </div>
           {errors.name ? <small id="recipe-name-error">{errors.name}</small> : null}
         </label>
         <label>
@@ -204,26 +224,29 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
               <div className={styles.rowActions} aria-label={`Ordenar ingrediente ${index + 1}`}>
                 <button
                   type="button"
+                  className={styles.iconButton}
                   disabled={index === 0}
                   onClick={() =>
                     setDraft({ ...draft, ingredients: move(draft.ingredients, index, -1) })
                   }
                   aria-label="Mover ingrediente para cima"
                 >
-                  ↑
+                  <Icon name="arrow_upward" size="small" />
                 </button>
                 <button
                   type="button"
+                  className={styles.iconButton}
                   disabled={index === draft.ingredients.length - 1}
                   onClick={() =>
                     setDraft({ ...draft, ingredients: move(draft.ingredients, index, 1) })
                   }
                   aria-label="Mover ingrediente para baixo"
                 >
-                  ↓
+                  <Icon name="arrow_downward" size="small" />
                 </button>
                 <button
                   type="button"
+                  className={styles.dangerIconButton}
                   onClick={() =>
                     setDraft({
                       ...draft,
@@ -232,7 +255,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
                   }
                   aria-label="Remover ingrediente"
                 >
-                  Remover
+                  <Icon name="delete" size="small" />
                 </button>
               </div>
             </li>
@@ -240,6 +263,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
         </ol>
         <Button
           variant="secondary"
+          icon="add"
           onClick={() =>
             setDraft({
               ...draft,
@@ -290,28 +314,31 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
               <div className={styles.rowActions} aria-label={`Ordenar etapa ${index + 1}`}>
                 <button
                   type="button"
+                  className={styles.iconButton}
                   disabled={index === 0}
                   onClick={() => setDraft({ ...draft, steps: move(draft.steps, index, -1) })}
                   aria-label="Mover etapa para cima"
                 >
-                  ↑
+                  <Icon name="arrow_upward" size="small" />
                 </button>
                 <button
                   type="button"
+                  className={styles.iconButton}
                   disabled={index === draft.steps.length - 1}
                   onClick={() => setDraft({ ...draft, steps: move(draft.steps, index, 1) })}
                   aria-label="Mover etapa para baixo"
                 >
-                  ↓
+                  <Icon name="arrow_downward" size="small" />
                 </button>
                 <button
                   type="button"
+                  className={styles.dangerIconButton}
                   onClick={() =>
                     setDraft({ ...draft, steps: draft.steps.filter((item) => item.id !== step.id) })
                   }
                   aria-label="Remover etapa"
                 >
-                  Remover
+                  <Icon name="delete" size="small" />
                 </button>
               </div>
             </li>
@@ -319,6 +346,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
         </ol>
         <Button
           variant="secondary"
+          icon="add"
           onClick={() =>
             setDraft({
               ...draft,
@@ -352,7 +380,11 @@ function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
         ) : null}
         {imageIssue ? <small role="alert">{imageIssue}</small> : null}
         {baseRecipe?.image && imageChange.type !== 'remove' ? (
-          <Button variant="secondary" onClick={() => setImageChange({ type: 'remove' })}>
+          <Button
+            variant="secondary"
+            icon="delete"
+            onClick={() => setImageChange({ type: 'remove' })}
+          >
             Remover imagem
           </Button>
         ) : null}
@@ -381,9 +413,13 @@ function RecipeDetail({
 }) {
   const { session } = useAuth();
   const { remove, status } = useRecipes();
-  const { start } = usePreparations();
+  const { preparations, start } = usePreparations();
   const navigate = useNavigate();
   const canDelete = session.status === 'authenticated' && recipe.authorId === session.profile.uid;
+
+  const activePrep = preparations.find(
+    (p) => p.snapshot.recipeId === recipe.id && p.status === 'active',
+  );
 
   async function confirmDelete() {
     if (!window.confirm(`Excluir a receita “${recipe.name}”?`)) return;
@@ -399,11 +435,7 @@ function RecipeDetail({
     <article className={styles.detail}>
       {recipe.image ? (
         <img className={styles.detailImage} src={recipe.image.url} alt={`Foto de ${recipe.name}`} />
-      ) : (
-        <div className={styles.imagePlaceholder} aria-hidden="true">
-          <Icon name="skillet" size="large" />
-        </div>
-      )}
+      ) : null}
       <header>
         <div>
           <p className={styles.eyebrow}>Receita do grupo</p>
@@ -413,10 +445,11 @@ function RecipeDetail({
           </p>
         </div>
         <div className={styles.detailActions}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" icon="arrow_back" onClick={onClose}>
             Voltar
           </Button>
           <Button
+            icon="play_arrow"
             onClick={() =>
               void (async () => {
                 try {
@@ -428,12 +461,15 @@ function RecipeDetail({
               })()
             }
           >
-            Iniciar Preparo
+            {activePrep ? 'Continuar preparo' : 'Iniciar preparo'}
           </Button>
-          <Button onClick={onEdit}>Editar</Button>
+          <Button variant="secondary" icon="edit" onClick={onEdit}>
+            Editar
+          </Button>
           {canDelete ? (
             <Button
               variant="secondary"
+              icon="delete"
               disabled={status === 'saving'}
               onClick={() => void confirmDelete()}
             >
@@ -471,11 +507,47 @@ function RecipeDetail({
 }
 
 export function RecipesPage() {
-  const { groups, selectedGroup, selectGroup } = useGroups();
+  const { selectedGroup } = useGroups();
   const { clearFeedback, error, recipes, status, warning } = useRecipes();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editorState, setEditorState] = useState<{
+    active: boolean;
+    aiData?: { draft: RecipeDraft; file?: File };
+  }>({ active: false });
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const selectedRecipe = recipes.find((recipe) => recipe.id === selectedId) ?? null;
+
+  async function handleAiConfirm(preview: GeneratedRecipePreview, imagePath?: string) {
+    setAiDialogOpen(false);
+    const draft: RecipeDraft = {
+      name: preview.name,
+      servings: preview.servings ?? null,
+      ingredients: preview.ingredients.map((ing) => ({
+        id: crypto.randomUUID(),
+        name: ing,
+        quantity: '',
+        unit: '',
+      })),
+      steps: preview.steps.map((step) => ({
+        id: crypto.randomUUID(),
+        instruction: step,
+        durationMinutes: null,
+      })),
+    };
+
+    let file: File | undefined;
+    if (imagePath) {
+      try {
+        const storage = getStorage();
+        const bytes = await getBytes(ref(storage, imagePath));
+        file = new File([bytes], 'gerada-por-ia.jpg', { type: 'image/jpeg' });
+      } catch (err) {
+        console.error('Falha ao baixar imagem gerada:', err);
+      }
+    }
+
+    setEditorState({ active: true, aiData: { draft, file } });
+  }
 
   if (!selectedGroup) {
     return (
@@ -489,14 +561,16 @@ export function RecipesPage() {
     );
   }
 
-  if (editing) {
+  if (editorState.active) {
     return (
       <RecipeEditor
         recipe={selectedRecipe}
+        initialAiData={editorState.aiData}
         onClose={() => {
-          setEditing(false);
+          setEditorState({ active: false });
           clearFeedback();
         }}
+        onOpenAiDialog={() => setAiDialogOpen(true)}
       />
     );
   }
@@ -505,7 +579,7 @@ export function RecipesPage() {
     return (
       <RecipeDetail
         recipe={selectedRecipe}
-        onEdit={() => setEditing(true)}
+        onEdit={() => setEditorState({ active: true })}
         onClose={() => setSelectedId(null)}
       />
     );
@@ -520,19 +594,18 @@ export function RecipesPage() {
           <p>Ingredientes e etapas na ordem certa, disponíveis para todo o grupo.</p>
         </div>
         <div className={styles.headerActions}>
-          <label>
-            <span>Grupo</span>
-            <select value={selectedGroup.id} onChange={(event) => selectGroup(event.target.value)}>
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button onClick={() => setEditing(true)}>Nova receita</Button>
+          <Button icon="add" onClick={() => setEditorState({ active: true })}>
+            Nova receita
+          </Button>
         </div>
       </header>
+
+      {aiDialogOpen && (
+        <AIGeneratorDialog
+          onClose={() => setAiDialogOpen(false)}
+          onConfirm={(...args) => void handleAiConfirm(...args)}
+        />
+      )}
 
       {error || warning ? (
         <div className={styles.feedback} role={error ? 'alert' : 'status'}>
@@ -554,7 +627,16 @@ export function RecipesPage() {
           <span>01</span>
           <h2>Comece pela receita que reúne todo mundo.</h2>
           <p>Você pode adicionar a imagem depois sem perder os outros campos.</p>
-          <Button onClick={() => setEditing(true)}>Criar primeira receita</Button>
+          <div
+            style={{ display: 'flex', gap: '1rem', marginTop: '1rem', justifyContent: 'center' }}
+          >
+            <Button variant="secondary" icon="edit" onClick={() => setAiDialogOpen(true)}>
+              Gerar com IA
+            </Button>
+            <Button icon="add" onClick={() => setEditorState({ active: true })}>
+              Criar primeira receita
+            </Button>
+          </div>
         </div>
       ) : (
         <ul className={styles.recipeList}>

@@ -58,6 +58,18 @@
   width: fit-content;
 }
 
+.pendingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-warning-ink);
+  background-color: var(--color-warning-background);
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  width: fit-content;
+}
+
 .content {
   flex: 1;
   overflow-y: auto;

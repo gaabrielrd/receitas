@@ -40,6 +40,10 @@ export interface Preparation {
 
   startedBy: PreparationEvent;
   completedBy: PreparationEvent | null;
+  lastUpdatedBy?: PreparationEvent | null;
+
+  hasPendingWrites?: boolean;
+  isFromCache?: boolean;
 
   createdAt: Date;
   updatedAt: Date;
@@ -84,6 +88,8 @@ export function startPreparation(
 export function toggleIngredient(
   preparation: Preparation,
   ingredientId: string,
+  authorId?: string,
+  authorName?: string,
   now = new Date(),
 ): Preparation {
   if (preparation.status === 'completed') return preparation;
@@ -96,6 +102,8 @@ export function toggleIngredient(
   return {
     ...preparation,
     checkedIngredients: newChecked,
+    lastUpdatedBy:
+      authorId && authorName ? { authorId, authorName, at: now } : preparation.lastUpdatedBy,
     updatedAt: now,
   };
 }
@@ -103,6 +111,8 @@ export function toggleIngredient(
 export function toggleStep(
   preparation: Preparation,
   stepId: string,
+  authorId?: string,
+  authorName?: string,
   now = new Date(),
 ): Preparation {
   if (preparation.status === 'completed') return preparation;
@@ -115,6 +125,8 @@ export function toggleStep(
   return {
     ...preparation,
     checkedSteps: newChecked,
+    lastUpdatedBy:
+      authorId && authorName ? { authorId, authorName, at: now } : preparation.lastUpdatedBy,
     updatedAt: now,
   };
 }
@@ -143,21 +155,30 @@ export function completePreparation(
     throw new Error('Não é possível concluir a sessão: itens pendentes.');
   }
 
+  const event = { authorId, authorName, at: now };
   return {
     ...preparation,
     status: 'completed',
-    completedBy: { authorId, authorName, at: now },
+    completedBy: event,
+    lastUpdatedBy: event,
     updatedAt: now,
   };
 }
 
-export function reopenPreparation(preparation: Preparation, now = new Date()): Preparation {
+export function reopenPreparation(
+  preparation: Preparation,
+  authorId?: string,
+  authorName?: string,
+  now = new Date(),
+): Preparation {
   if (preparation.status === 'active') return preparation;
 
   return {
     ...preparation,
     status: 'active',
     completedBy: null,
+    lastUpdatedBy:
+      authorId && authorName ? { authorId, authorName, at: now } : preparation.lastUpdatedBy,
     updatedAt: now,
   };
 }
@@ -189,6 +210,7 @@ export function parsePreparation(groupId: string, id: string, value: unknown): P
   const updatedAt = parseDate(value.updatedAt);
   const startedBy = parseEvent(value.startedBy);
   const completedBy = value.completedBy ? parseEvent(value.completedBy) : null;
+  const lastUpdatedBy = value.lastUpdatedBy ? parseEvent(value.lastUpdatedBy) : null;
 
   if (!createdAt || !updatedAt || !startedBy) return null;
   if (value.status !== 'active' && value.status !== 'completed') return null;
@@ -205,7 +227,62 @@ export function parsePreparation(groupId: string, id: string, value: unknown): P
     checkedSteps: Array.isArray(value.checkedSteps) ? value.checkedSteps : [],
     startedBy,
     completedBy,
+    lastUpdatedBy,
     createdAt,
     updatedAt,
   };
+}
+
+export function detectRemoteAction(
+  prev: Preparation | undefined,
+  next: Preparation,
+  currentUserId: string,
+): { authorName: string; action: string; at: Date } | null {
+  if (!prev) return null;
+
+  const author = next.lastUpdatedBy ?? next.completedBy ?? next.startedBy;
+  if (!author || author.authorId === currentUserId) return null;
+
+  if (prev.status !== 'completed' && next.status === 'completed') {
+    return { authorName: author.authorName, action: 'concluiu a sessão de preparo', at: author.at };
+  }
+
+  if (prev.status === 'completed' && next.status === 'active') {
+    return { authorName: author.authorName, action: 'reabriu a sessão de preparo', at: author.at };
+  }
+
+  // Check ingredient changes
+  for (const ing of next.snapshot.ingredients) {
+    const wasChecked = prev.checkedIngredients.includes(ing.id);
+    const isChecked = next.checkedIngredients.includes(ing.id);
+    if (!wasChecked && isChecked) {
+      return { authorName: author.authorName, action: `marcou "${ing.name}"`, at: author.at };
+    }
+    if (wasChecked && !isChecked) {
+      return { authorName: author.authorName, action: `desmarcou "${ing.name}"`, at: author.at };
+    }
+  }
+
+  // Check step changes
+  for (let i = 0; i < next.snapshot.steps.length; i++) {
+    const step = next.snapshot.steps[i]!;
+    const wasChecked = prev.checkedSteps.includes(step.id);
+    const isChecked = next.checkedSteps.includes(step.id);
+    if (!wasChecked && isChecked) {
+      return {
+        authorName: author.authorName,
+        action: `marcou a etapa ${i + 1}`,
+        at: author.at,
+      };
+    }
+    if (wasChecked && !isChecked) {
+      return {
+        authorName: author.authorName,
+        action: `desmarcou a etapa ${i + 1}`,
+        at: author.at,
+      };
+    }
+  }
+
+  return null;
 }

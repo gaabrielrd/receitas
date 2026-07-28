@@ -44,10 +44,19 @@ export class FirebasePreparationsService implements PreparationsService {
         collection(this.database, 'groups', groupId, 'preparations'),
         orderBy('updatedAt', 'desc'),
       ),
+      { includeMetadataChanges: true },
       (snapshot) => {
         observer.next(
           snapshot.docs
-            .map((item) => parsePreparation(groupId, item.id, item.data()))
+            .map((item): Preparation | null => {
+              const parsed = parsePreparation(groupId, item.id, item.data());
+              if (!parsed) return null;
+              return {
+                ...parsed,
+                hasPendingWrites: item.metadata.hasPendingWrites,
+                isFromCache: item.metadata.fromCache,
+              };
+            })
             .filter((item): item is Preparation => item !== null),
         );
       },
@@ -65,12 +74,23 @@ export class FirebasePreparationsService implements PreparationsService {
   ) {
     return onSnapshot(
       doc(this.database, 'groups', groupId, 'preparations', preparationId),
+      { includeMetadataChanges: true },
       (snapshot) => {
         if (!snapshot.exists()) {
           observer.next(null);
           return;
         }
-        observer.next(parsePreparation(groupId, snapshot.id, snapshot.data()));
+        const parsed = parsePreparation(groupId, snapshot.id, snapshot.data());
+        if (!parsed) {
+          observer.next(null);
+          return;
+        }
+        const prep: Preparation = {
+          ...parsed,
+          hasPendingWrites: snapshot.metadata.hasPendingWrites,
+          isFromCache: snapshot.metadata.fromCache,
+        };
+        observer.next(prep);
       },
       (error) => observer.error(translatedError(error)),
     );
@@ -94,6 +114,7 @@ export class FirebasePreparationsService implements PreparationsService {
         checkedSteps: preparation.checkedSteps,
         startedBy: preparation.startedBy,
         completedBy: preparation.completedBy,
+        lastUpdatedBy: preparation.lastUpdatedBy ?? null,
         createdAt: preparation.createdAt,
         updatedAt: preparation.updatedAt,
       };

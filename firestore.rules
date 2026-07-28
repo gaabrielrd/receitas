@@ -88,12 +88,55 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
     }
 
+    function validPreparation() {
+      return request.resource.data.keys().hasOnly([
+        'version',
+        'snapshot',
+        'status',
+        'checkedIngredients',
+        'checkedSteps',
+        'startedBy',
+        'completedBy',
+        'lastUpdatedBy',
+        'createdAt',
+        'updatedAt'
+      ])
+        && request.resource.data.version == 1
+        && request.resource.data.status in ['active', 'completed']
+        && request.resource.data.snapshot is map
+        && request.resource.data.checkedIngredients is list
+        && request.resource.data.checkedSteps is list
+        && request.resource.data.startedBy is map
+        && request.resource.data.startedBy.authorId is string
+        && request.resource.data.startedBy.authorName is string
+        && request.resource.data.startedBy.at is timestamp
+        && (request.resource.data.completedBy == null || (
+          request.resource.data.completedBy is map
+          && request.resource.data.completedBy.authorId is string
+          && request.resource.data.completedBy.authorName is string
+          && request.resource.data.completedBy.at is timestamp
+        ))
+        && (request.resource.data.lastUpdatedBy == null || (
+          request.resource.data.lastUpdatedBy is map
+          && request.resource.data.lastUpdatedBy.authorId is string
+          && request.resource.data.lastUpdatedBy.authorName is string
+          && request.resource.data.lastUpdatedBy.at is timestamp
+        ))
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+    }
+
     match /profiles/{userId} {
       allow read: if signedInAs(userId);
       allow create, update: if signedInAs(userId) && validProfile(userId);
       allow delete: if false;
 
       match /groups/{groupId} {
+        allow read: if signedInAs(userId);
+        allow write: if false;
+      }
+
+      match /quotas/{period} {
         allow read: if signedInAs(userId);
         allow write: if false;
       }
@@ -126,6 +169,15 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.revision == resource.data.revision + 1;
         allow delete: if belongsTo(groupId) && resource.data.authorId == request.auth.uid;
+      }
+
+      match /preparations/{preparationId} {
+        allow read: if belongsTo(groupId);
+        allow create: if belongsTo(groupId)
+          && validPreparation()
+          && request.resource.data.startedBy.authorId == request.auth.uid;
+        allow update: if belongsTo(groupId) && validPreparation();
+        allow delete: if belongsTo(groupId);
       }
     }
 

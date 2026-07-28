@@ -3,12 +3,15 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useAuth } from '@/features/auth';
 import { useGroups } from '@/features/groups';
 
+import type { ToastMessage } from '@/shared/components';
+
 import {
   startPreparation,
   toggleIngredient as toggleIngredientModel,
   toggleStep as toggleStepModel,
   completePreparation,
   reopenPreparation,
+  detectRemoteAction,
   type Preparation,
   type PreparationSnapshotIngredient,
   type PreparationSnapshotStep,
@@ -25,17 +28,38 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
   const { session } = useAuth();
   const { selectedGroup } = useGroups();
   const [preparations, setPreparations] = useState<readonly Preparation[]>([]);
+  const [toasts, setToasts] = useState<readonly ToastMessage[]>([]);
   const [loadedGroupId, setLoadedGroupId] = useState<string | null>(null);
   const [status, setStatus] = useState<PreparationsStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+
+  const currentUserId = session.status === 'authenticated' ? session.profile.uid : '';
 
   useEffect(() => {
     if (!selectedGroup) return;
     return service.observePreparations(selectedGroup.id, {
       next: (nextPreparations) => {
         setLoadedGroupId(selectedGroup.id);
-        setPreparations(nextPreparations);
+        setPreparations((prevPreparations) => {
+          // Detect remote action for active preparations
+          if (currentUserId) {
+            for (const nextPrep of nextPreparations) {
+              const prevPrep = prevPreparations.find((p) => p.id === nextPrep.id);
+              const remoteAction = detectRemoteAction(prevPrep, nextPrep, currentUserId);
+              if (remoteAction) {
+                const toast: ToastMessage = {
+                  id: crypto.randomUUID(),
+                  authorName: remoteAction.authorName,
+                  action: remoteAction.action,
+                  at: remoteAction.at,
+                };
+                setToasts((currentToasts) => [...currentToasts, toast]);
+              }
+            }
+          }
+          return nextPreparations;
+        });
         setStatus('ready');
         setError(null);
       },
@@ -50,7 +74,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
         );
       },
     });
-  }, [selectedGroup, service]);
+  }, [selectedGroup, service, currentUserId]);
 
   const start = useCallback(
     async (recipe: {
@@ -66,6 +90,19 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
           'preparations/group-required',
         );
       }
+
+      const existingActive = preparations.find(
+        (p) =>
+          p.groupId === selectedGroup.id &&
+          p.snapshot.recipeId === recipe.id &&
+          p.status === 'active',
+      );
+
+      if (existingActive) {
+        setStatus('ready');
+        return existingActive.id;
+      }
+
       setStatus('saving');
       setError(null);
 
@@ -90,12 +127,15 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
         throw saveError;
       }
     },
-    [selectedGroup, service, session],
+    [preparations, selectedGroup, service, session],
   );
 
   const toggleIngredient = useCallback(
     async (preparation: Preparation, ingredientId: string) => {
-      const updated = toggleIngredientModel(preparation, ingredientId);
+      const authorId = session.status === 'authenticated' ? session.profile.uid : undefined;
+      const authorName =
+        session.status === 'authenticated' ? session.profile.displayName : undefined;
+      const updated = toggleIngredientModel(preparation, ingredientId, authorId, authorName);
       if (updated === preparation) return; // No change
 
       try {
@@ -109,12 +149,15 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
         throw saveError;
       }
     },
-    [service],
+    [service, session],
   );
 
   const toggleStep = useCallback(
     async (preparation: Preparation, stepId: string) => {
-      const updated = toggleStepModel(preparation, stepId);
+      const authorId = session.status === 'authenticated' ? session.profile.uid : undefined;
+      const authorName =
+        session.status === 'authenticated' ? session.profile.displayName : undefined;
+      const updated = toggleStepModel(preparation, stepId, authorId, authorName);
       if (updated === preparation) return; // No change
 
       try {
@@ -126,7 +169,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
         throw saveError;
       }
     },
-    [service],
+    [service, session],
   );
 
   const complete = useCallback(
@@ -151,20 +194,28 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
 
   const reopen = useCallback(
     async (preparation: Preparation) => {
+      const authorId = session.status === 'authenticated' ? session.profile.uid : undefined;
+      const authorName =
+        session.status === 'authenticated' ? session.profile.displayName : undefined;
       try {
-        const updated = reopenPreparation(preparation);
+        const updated = reopenPreparation(preparation, authorId, authorName);
         await service.savePreparation(updated);
       } catch (saveError) {
         setError(saveError instanceof Error ? saveError.message : 'Não foi reabrir a sessão.');
         throw saveError;
       }
     },
-    [service],
+    [service, session],
   );
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const value = useMemo(
     () => ({
       preparations: selectedGroup?.id === loadedGroupId ? preparations : [],
+      toasts,
       status: selectedGroup && selectedGroup.id !== loadedGroupId ? ('loading' as const) : status,
       error,
       warning,
@@ -173,6 +224,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
       toggleStep,
       complete,
       reopen,
+      dismissToast,
       clearFeedback: () => {
         setError(null);
         setWarning(null);
@@ -182,11 +234,13 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
       error,
       loadedGroupId,
       preparations,
+      toasts,
       start,
       toggleIngredient,
       toggleStep,
       complete,
       reopen,
+      dismissToast,
       selectedGroup,
       status,
       warning,

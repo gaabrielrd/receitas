@@ -1,19 +1,31 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { ErrorBoundary, Icon, StatusView } from '@/shared/components';
-import { useAuth } from '@/features/auth';
+import { AccountSummary, useAuth } from '@/features/auth';
 
 import { ConnectivityStatus } from './ConnectivityStatus';
 import styles from './App.module.css';
 
 const PROJECT_NAME = 'Receitas';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
+
 export function App() {
   const { session } = useAuth();
-  const privateLink = session.status === 'authenticated';
+  const isAuthenticated = session.status === 'authenticated';
 
   return (
     <div className={styles.app}>
+      <ScrollToTop />
       <a className={styles.skipLink} href="#conteudo-principal">
         Pular para o conteúdo
       </a>
@@ -26,21 +38,25 @@ export function App() {
           <span>{PROJECT_NAME}</span>
         </NavLink>
 
-        <nav aria-label="Navegação principal">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => (isActive ? styles.activeLink : styles.navLink)}
-          >
-            Início
-          </NavLink>
-          <NavLink
-            to={privateLink ? '/app' : '/entrar'}
-            className={({ isActive }) => (isActive ? styles.activeLink : styles.navLink)}
-          >
-            {privateLink ? 'Minha cozinha' : 'Entrar'}
-          </NavLink>
-        </nav>
+        {isAuthenticated ? (
+          <AccountSummary />
+        ) : (
+          <nav aria-label="Navegação principal">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) => (isActive ? styles.activeLink : styles.navLink)}
+            >
+              Início
+            </NavLink>
+            <NavLink
+              to="/entrar"
+              className={({ isActive }) => (isActive ? styles.activeLink : styles.navLink)}
+            >
+              Entrar
+            </NavLink>
+          </nav>
+        )}
       </header>
 
       <ConnectivityStatus />

@@ -1,11 +1,14 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { getApps, initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
+const { getStorage } = require('firebase-admin/storage');
 
 const { createGroupHandlers } = require('./groups');
+const { createAIGenerationHandlers } = require('./ai-generation');
 
 if (getApps().length === 0) initializeApp();
 const groupHandlers = createGroupHandlers({ database: getFirestore() });
+const aiHandlers = createAIGenerationHandlers({ database: getFirestore(), storage: getStorage() });
 const callableOptions = { enforceAppCheck: true };
 
 /**
@@ -22,3 +25,6 @@ exports.groupInvitationAccept = onCall(callableOptions, groupHandlers.acceptInvi
 exports.groupMemberRemove = onCall(callableOptions, groupHandlers.removeMember);
 exports.groupOwnershipTransfer = onCall(callableOptions, groupHandlers.transferOwnership);
 exports.groupLeave = onCall(callableOptions, groupHandlers.leave);
+
+exports.aiGenerateRecipePreview = onCall(callableOptions, aiHandlers.generateRecipePreview);
+exports.aiGenerateRecipeImage = onCall(callableOptions, aiHandlers.generateRecipeImage);

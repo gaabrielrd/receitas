@@ -1,5 +1,11 @@
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
-import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  connectFirestoreEmulator,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  type Firestore,
+} from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, type Functions } from 'firebase/functions';
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getApp, initializeApp, type FirebaseApp } from 'firebase/app';
@@ -61,7 +67,18 @@ export function createFirebaseServices(config: FirebasePublicConfig): AppService
       : null;
 
   const auth = getAuth(app);
-  const database = getFirestore(app);
+  let database: Firestore;
+  if (created) {
+    try {
+      database = initializeFirestore(app, {
+        localCache: persistentLocalCache({}),
+      });
+    } catch {
+      database = getFirestore(app);
+    }
+  } else {
+    database = getFirestore(app);
+  }
   const files = getStorage(app);
   const functions = getFunctions(app, config.functionsRegion);
 

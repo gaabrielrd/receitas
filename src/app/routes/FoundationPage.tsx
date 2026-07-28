@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 import { Icon, type IconName } from '@/shared/components';
+import { useAuth } from '@/features/auth';
 
 import styles from '../App.module.css';
 
@@ -11,6 +12,11 @@ const foundations: { icon: IconName; label: string }[] = [
 ];
 
 export function FoundationPage() {
+  const { session } = useAuth();
+
+  if (session.status === 'authenticated') {
+    return <Navigate to="/app" replace />;
+  }
   return (
     <div className={styles.foundationPage}>
       <section className={styles.intro} aria-labelledby="foundation-title">
