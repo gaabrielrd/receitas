@@ -171,7 +171,7 @@ Decisões relevantes de arquitetura ou tecnologia viram um ADR (Architecture Dec
 ## Limitações atuais
 
 - As fases 1 a 4 estão concluídas. A fase 5 possui o fluxo principal e histórico de sessões, mas ainda não inicia o preparo em transação com a revisão atual da receita; a fase 6 possui colaboração, atualizações atômicas e cache offline, mas ainda não tem os testes de duas instâncias, reconexão e latência previstos no roadmap.
-- A fase 7 está em andamento: geração estruturada, cotas Free, idempotência e fluxo de imagens estão implementados e testados localmente. A Vertex AI API está habilitada e `roles/aiplatform.user` foi concedido à conta de diagnóstico e ao service account da Function; a geração real pelo app aguarda novo deploy.
+- A fase 7 está em validação: geração estruturada, cotas Free, idempotência e fluxo de imagens estão implementados e testados. A Function de imagem foi migrada para `gemini-3.1-flash-image` no endpoint global e publicada em 30 de julho de 2026; falta confirmar a geração completa pelo app.
 - Pessoas autenticadas podem criar vários grupos, aceitar convites de sete dias e, quando proprietárias, administrar participantes e propriedade.
 - Participantes podem criar, ordenar, consultar e editar receitas, enviar imagens de até 5 MiB e excluir somente as próprias receitas.
 - Participantes podem iniciar preparos, marcar itens, usar cronômetros, concluir, consultar o histórico e reabrir sessões; listeners exibem ações remotas e gravações pendentes.

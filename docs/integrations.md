@@ -12,6 +12,10 @@ Prefira o `fetch` nativo. Só adote uma biblioteca de requisições se houver ne
 
 `AppProviders`, em `src/app/providers`, inicializa App Check e os clientes de Authentication, Firestore, Storage e callable Functions. As features recebem esses clientes por injeção e mantêm suas operações de domínio em `features/<nome>/services/`; componentes não importam o SDK para executar consultas diretamente.
 
+O bucket de produção é `fome-64e16.appspot.com`. Tanto o SDK do navegador quanto o Admin SDK das Functions precisam apontar para esse mesmo bucket; o sufixo `.firebasestorage.app`, usado por projetos novos, não é intercambiável com o bucket legado.
+
+Downloads e uploads no navegador dependem também da política CORS versionada em `storage.cors.json`. Ela autoriza `https://receitas.roda.dev`, os domínios do Firebase Hosting e as origens locais conhecidas, preservando as Security Rules como a fronteira de autorização por usuário e grupo.
+
 Testes de interface substituem toda a composição por `createFakeAppServices` e `FakeAuthService`, sem rede nem emuladores. Contratos das Security Rules usam `npm run emulators:test` contra o projeto reservado `demo-receitas`.
 
 ## Autenticação Google e perfil
@@ -26,9 +30,9 @@ O seletor aplica uma prévia local enquanto a escrita está pendente. A implemen
 
 ## Grupos e convites
 
-`GroupsService` mantém Firestore e callable Functions fora dos componentes. Listeners leem os resumos pessoais em `profiles/{uid}/groups`, participantes em `groups/{groupId}/members` e, somente para a proprietária, convites em `groups/{groupId}/invitations`. A participação do grupo é a fonte de autorização; o resumo pessoal existe apenas para listar grupos sem consultar dados de terceiros.
+`GroupsService` mantém Firestore e callable Functions fora dos componentes. Listeners leem os resumos pessoais em `profiles/{uid}/groups`, participantes em `groups/{groupId}/members` e, somente para o proprietário, convites em `groups/{groupId}/invitations`. A participação do grupo é a fonte de autorização; o resumo pessoal existe apenas para listar grupos sem consultar dados de terceiros.
 
-As Functions `groupCreate`, `groupRename`, `groupInvitationCreate`, `groupInvitationRevoke`, `groupInvitationAccept`, `groupMemberRemove`, `groupOwnershipTransfer` e `groupLeave` exigem Authentication e App Check. Elas validam a proprietária no servidor e usam transações para manter grupo, participantes e resumos pessoais coerentes. O código compartilhável combina o identificador do grupo com um token aleatório de 144 bits, não previsível e válido por sete dias.
+As Functions `groupCreate`, `groupRename`, `groupInvitationCreate`, `groupInvitationRevoke`, `groupInvitationAccept`, `groupMemberRemove`, `groupOwnershipTransfer` e `groupLeave` exigem Authentication e App Check. Elas validam o proprietário no servidor e usam transações para manter grupo, participantes e resumos pessoais coerentes. O código compartilhável combina o identificador do grupo com um token aleatório de 144 bits, não previsível e válido por sete dias.
 
 ## Receitas e imagens
 
@@ -48,7 +52,7 @@ As callables `aiGenerateRecipePreview` e `aiGenerateRecipeImage` exigem Authenti
 
 `GEMINI_API_KEY` é um segredo do runtime de Functions e não deve existir em variáveis `VITE_`. A prévia estruturada de receita é validada e integrada ao formulário sem salvamento automático. Cada geração recebe um `requestId`; repetições concluídas reutilizam o resultado, concorrentes não duplicam a chamada, falhas liberam a reserva e reservas interrompidas expiram em dez minutos.
 
-Imagens usam Vertex AI com API `v1`, modelo `imagen-4.0-generate-001`, saída JPEG 16:9 em 1K e credenciais do service account da Function. O cliente acessa arquivos somente por `AIGenerationService`, usando o Storage injetado, e as regras isolam `generated/{userId}` pela própria conta. A API `aiplatform.googleapis.com` está habilitada e `roles/aiplatform.user` foi concedido à conta de diagnóstico e ao service account da Function. O login principal do `gcloud` está correto, mas as Application Default Credentials locais ainda apontam para outra identidade; execute `gcloud auth application-default login`, rode `node functions/vertex_test.js <project-id>`, valide e publique a Function.
+Imagens usam Vertex AI com API `v1`, modelo `gemini-3.1-flash-image`, `generateContent` e saída 16:9 em 1K. O modelo está disponível somente no endpoint `global`; Firestore e Storage permanecem em São Paulo, mas o processamento do prompt de imagem não possui residência regional garantida. O cliente acessa arquivos somente por `AIGenerationService`, usando o Storage injetado, e as regras isolam `generated/{userId}` pela própria conta. A API `aiplatform.googleapis.com` está habilitada e `roles/aiplatform.user` foi concedido à conta de diagnóstico e ao service account da Function. Para diagnóstico local, execute `gcloud auth application-default login` e depois `node functions/vertex_test.js <project-id>`.
 
 As regras de Storage consultam o Firestore para validar participação nos grupos. O service agent gerenciado `gcp-sa-firebasestorage` possui os papéis padrão do Firebase Storage e `roles/firebaserules.firestoreServiceAgent`; o deploy isolado de `storage.rules` foi validado em produção em 29 de julho de 2026.
 
@@ -84,7 +88,7 @@ Tudo que vai para o navegador entra no bundle e é **público**. Qualquer pessoa
 
 `npm run emulators` inicia Auth (9099), Functions (5001), Firestore (8080), Storage (9199) e a interface local (4000) com o projeto reservado `demo-receitas`. `.env.emulator` liga o SDK a esses endereços quando o app roda com `npm run dev:emulator`. O modo de produção rejeita explicitamente `VITE_USE_FIREBASE_EMULATORS=true`.
 
-As regras permitem que uma pessoa autenticada mantenha seu perfil mínimo, leia sua lista pessoal e leia grupos dos quais participa. `themeId` aceita apenas um dos seis temas publicados. Convites são visíveis somente à proprietária e todas as mutações de grupo são negadas ao cliente, pois passam pelas Functions. Receitas e sessões podem ser lidas por participantes; receitas exigem revisão crescente e só podem ser excluídas pelo autor. Cotas são legíveis apenas pela própria pessoa e gravadas somente pelo servidor. O Storage usa a participação para imagens de receitas e permite leitura autenticada das imagens geradas. Os demais caminhos continuam negados.
+As regras permitem que uma pessoa autenticada mantenha seu perfil mínimo, leia sua lista pessoal e leia grupos dos quais participa. `themeId` aceita apenas um dos seis temas publicados. Convites são visíveis somente ao proprietário e todas as mutações de grupo são negadas ao cliente, pois passam pelas Functions. Receitas e sessões podem ser lidas por participantes; receitas exigem revisão crescente e só podem ser excluídas pelo autor. Cotas são legíveis apenas pela própria pessoa e gravadas somente pelo servidor. O Storage usa a participação para imagens de receitas e permite leitura autenticada das imagens geradas. Os demais caminhos continuam negados.
 
 ## CORS
 

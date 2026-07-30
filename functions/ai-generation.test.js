@@ -96,6 +96,18 @@ function callableRequest(requestId, prompt = 'Bolo de cenoura') {
   return { auth: { uid: 'ana' }, data: { prompt, requestId } };
 }
 
+function generatedImageResponse(content = 'imagem', mimeType = 'image/jpeg') {
+  return {
+    candidates: [
+      {
+        content: {
+          parts: [{ inlineData: { data: Buffer.from(content).toString('base64'), mimeType } }],
+        },
+      },
+    ],
+  };
+}
+
 test('calcula o período de cota no fuso de São Paulo', () => {
   assert.equal(getQuotaPeriod(new Date('2026-08-01T02:59:59Z')), '2026-07');
   assert.equal(getQuotaPeriod(new Date('2026-08-01T03:00:00Z')), '2026-08');
@@ -133,13 +145,12 @@ test('gera imagem 1K no Vertex AI e reutiliza o resultado da mesma requisição'
     now: () => new Date('2026-07-29T12:00:00Z'),
     createImageClient: () => ({
       models: {
-        async generateImages(request) {
+        async generateContent(request) {
           calls += 1;
           assert.equal(request.model, IMAGE_MODEL);
-          assert.equal(request.config.imageSize, '1K');
-          return {
-            generatedImages: [{ image: { imageBytes: Buffer.from('imagem').toString('base64') } }],
-          };
+          assert.deepEqual(request.config.responseModalities, ['IMAGE']);
+          assert.equal(request.config.imageConfig.imageSize, '1K');
+          return generatedImageResponse();
         },
       },
     }),
@@ -152,6 +163,9 @@ test('gera imagem 1K no Vertex AI e reutiliza o resultado da mesma requisição'
   assert.deepEqual(repeated, first);
   assert.equal(calls, 1);
   assert.equal(storage.files.size, 1);
+  const [storedPath, storedImage] = storage.files.entries().next().value;
+  assert.match(storedPath, /\.jpg$/);
+  assert.equal(storedImage.options.metadata.contentType, 'image/jpeg');
   const quota = database.documents.get('profiles/ana/quotas/2026-07');
   assert.equal(quota.imagesUsed, 1);
   assert.equal(quota.imagesReserved, 0);
@@ -171,12 +185,10 @@ test('bloqueia uma repetição concorrente sem gerar uma segunda imagem', async 
     projectId: 'demo-receitas',
     createImageClient: () => ({
       models: {
-        async generateImages() {
+        async generateContent() {
           calls += 1;
           await generationGate;
-          return {
-            generatedImages: [{ image: { imageBytes: Buffer.from('imagem').toString('base64') } }],
-          };
+          return generatedImageResponse();
         },
       },
     }),
@@ -201,14 +213,12 @@ test('libera a reserva depois de falha e permite nova tentativa', async () => {
     projectId: 'demo-receitas',
     createImageClient: () => ({
       models: {
-        async generateImages() {
+        async generateContent() {
           if (shouldFail) {
             shouldFail = false;
             throw new Error('provedor indisponível');
           }
-          return {
-            generatedImages: [{ image: { imageBytes: Buffer.from('imagem').toString('base64') } }],
-          };
+          return generatedImageResponse();
         },
       },
     }),
@@ -251,10 +261,8 @@ test('recupera uma reserva expirada deixada por uma execução interrompida', as
     now: () => new Date('2026-07-29T12:00:00Z'),
     createImageClient: () => ({
       models: {
-        async generateImages() {
-          return {
-            generatedImages: [{ image: { imageBytes: Buffer.from('imagem').toString('base64') } }],
-          };
+        async generateContent() {
+          return generatedImageResponse();
         },
       },
     }),
@@ -284,9 +292,9 @@ test('respeita a cota mensal de imagens antes de chamar o provedor', async () =>
     projectId: 'demo-receitas',
     createImageClient: () => ({
       models: {
-        async generateImages() {
+        async generateContent() {
           calls += 1;
-          return { generatedImages: [] };
+          return { candidates: [] };
         },
       },
     }),

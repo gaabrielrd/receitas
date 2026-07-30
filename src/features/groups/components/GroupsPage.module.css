@@ -171,7 +171,7 @@
 .acceptPage h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 6vw, 4.8rem);
+  font-size: clamp(1.76rem, 4.8vw, 3.84rem);
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.035em;
@@ -215,7 +215,7 @@
 .sectionHeading h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  font-size: clamp(1.24rem, 2.4vw, 1.76rem);
   font-weight: 500;
 }
 
@@ -281,7 +281,8 @@
   text-overflow: ellipsis;
 }
 
-.memberActions {
+.memberActions,
+.invitationActions {
   display: flex;
   flex-wrap: wrap;
   justify-content: end;
@@ -395,14 +396,15 @@
   }
 
   .inlineField,
-  .memberActions {
+  .memberActions,
+  .invitationActions {
     display: grid;
   }
 
   .workspaceHeader h1,
   .emptyWorkspace h1,
   .acceptPage h1 {
-    font-size: clamp(2.2rem, 13vw, 3.5rem);
+    font-size: clamp(1.76rem, 10.4vw, 2.8rem);
   }
 
   .newInvitation {
@@ -413,7 +415,8 @@
     display: none;
   }
 
-  .memberActions {
+  .memberActions,
+  .invitationActions {
     width: 100%;
   }
 }

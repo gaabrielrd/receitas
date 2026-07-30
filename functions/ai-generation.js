@@ -7,7 +7,7 @@ const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
 const RECIPE_QUOTA_LIMIT = 10;
 const IMAGE_QUOTA_LIMIT = 5;
-const IMAGE_MODEL = 'imagen-4.0-generate-001';
+const IMAGE_MODEL = 'gemini-3.1-flash-image';
 const RESERVATION_TTL_MS = 10 * 60 * 1000;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
@@ -87,7 +87,7 @@ function createAIGenerationHandlers({
   storage,
   now = () => new Date(),
   projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT,
-  location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1',
+  location = 'global',
   createRecipeClient = () => new GoogleGenAI({ apiKey: geminiApiKey.value() }),
   createImageClient = () => {
     if (!projectId) throw new Error('Projeto Google Cloud não configurado para o Vertex AI.');
@@ -282,35 +282,41 @@ function createAIGenerationHandlers({
       let generatedFile;
       try {
         const ai = createImageClient();
-        const response = await ai.models.generateImages({
+        const response = await ai.models.generateContent({
           model: IMAGE_MODEL,
-          prompt: `Foto profissional de comida estilo editorial, bem iluminada, apetitosa. Receita: ${prompt}`,
+          contents: `Foto profissional de comida estilo editorial, bem iluminada, apetitosa. Receita: ${prompt}`,
           config: {
-            numberOfImages: 1,
-            outputMimeType: 'image/jpeg',
-            aspectRatio: '16:9',
-            imageSize: '1K',
-            includeRaiReason: true,
+            responseModalities: ['IMAGE'],
+            imageConfig: {
+              outputMimeType: 'image/jpeg',
+              aspectRatio: '16:9',
+              imageSize: '1K',
+            },
           },
         });
 
-        const imageBase64 = response.generatedImages?.[0]?.image?.imageBytes;
-        if (!imageBase64) {
-          const reason = response.generatedImages?.[0]?.raiFilteredReason;
-          throw new Error(reason || 'Nenhuma imagem retornada.');
-        }
+        const imagePart = response.candidates?.[0]?.content?.parts?.find(
+          (part) => part.inlineData?.data && part.inlineData?.mimeType?.startsWith('image/'),
+        );
+        if (!imagePart) throw new Error('Nenhuma imagem retornada.');
+
+        const imageBase64 = imagePart.inlineData.data;
+        const contentType = imagePart.inlineData.mimeType;
+        const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+        const extension = extensions[contentType];
+        if (!extension) throw new Error(`Formato de imagem não suportado: ${contentType}.`);
 
         const bucket = storage.bucket();
         const crypto = require('node:crypto');
         const imageId = crypto.randomUUID();
-        const filePath = `generated/${uid}/${imageId}.jpg`;
+        const filePath = `generated/${uid}/${imageId}.${extension}`;
         const file = bucket.file(filePath);
         generatedFile = file;
 
         const imageBuffer = Buffer.from(imageBase64, 'base64');
         await file.save(imageBuffer, {
           metadata: {
-            contentType: 'image/jpeg',
+            contentType,
           },
         });
 

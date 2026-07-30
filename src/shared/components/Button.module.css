@@ -7,6 +7,7 @@
   padding: 0.45rem 0.85rem;
   font-size: 0.875rem;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--color-on-accent);
   background: var(--color-accent-strong);
   border: 1px solid transparent;

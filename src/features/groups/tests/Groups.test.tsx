@@ -87,11 +87,32 @@ describe('área de grupos', () => {
     );
   });
 
-  it('permite à proprietária gerar convite e administrar participantes', async () => {
+  it('permite ao proprietário copiar convite existente e administrar participantes', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderGroups([
-      { id: 'familia', name: 'Família', role: 'owner', members: [owner, member] },
+      {
+        id: 'familia',
+        name: 'Família',
+        role: 'owner',
+        members: [owner, member],
+        invitations: [
+          {
+            code: 'familia.convite-existente',
+            createdAt: new Date('2026-07-30T10:00:00Z'),
+            expiresAt: new Date('2026-08-06T10:00:00Z'),
+            status: 'active',
+          },
+        ],
+      },
     ]);
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+
+    expect(await screen.findByText('Proprietário')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Copiar link' }));
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/app/convite/familia.convite-existente`,
+    );
+    expect(screen.getByText('Link copiado.')).toBeVisible();
 
     await user.click(await screen.findByRole('button', { name: 'Gerar convite' }));
     expect(await screen.findByText(/familia\.convite-/)).toBeVisible();

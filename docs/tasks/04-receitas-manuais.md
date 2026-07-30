@@ -51,6 +51,9 @@ Criar a feature `recipes` com modelo puro, repositório Firestore, adaptador Sto
 - [x] Não participante não lê Firestore nem Storage do grupo.
 - [x] Somente o autor exclui a receita.
 - [x] Edição concorrente não sobrescreve silenciosamente a versão atual.
+- [x] Edição e exclusão ficam agrupadas no menu contextual dos detalhes.
+- [x] Ações de imagem usam rótulos em uma linha e permanecem juntas no formulário.
+- [x] Títulos principais e de seção usam escala tipográfica 20% menor.
 - [x] `npm run validate` passa.
 
 ## Tarefas

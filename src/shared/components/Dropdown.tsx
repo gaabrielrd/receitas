@@ -1,13 +1,28 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import styles from './Dropdown.module.css';
 
 export interface DropdownProps {
   align?: 'left' | 'right';
   children: ReactNode;
   trigger: ReactNode;
+  triggerClassName?: string;
+  triggerLabel?: string;
 }
 
-export function Dropdown({ align = 'right', children, trigger }: DropdownProps) {
+export type DropdownItemProps = ButtonHTMLAttributes<HTMLButtonElement>;
+
+export function DropdownItem({ className, ...props }: DropdownItemProps) {
+  const classes = [styles.item, className].filter(Boolean).join(' ');
+  return <button {...props} type="button" role="menuitem" className={classes} />;
+}
+
+export function Dropdown({
+  align = 'right',
+  children,
+  trigger,
+  triggerClassName,
+  triggerLabel,
+}: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -41,10 +56,11 @@ export function Dropdown({ align = 'right', children, trigger }: DropdownProps) 
     <div ref={dropdownRef} className={styles.dropdown}>
       <button
         type="button"
-        className={styles.trigger}
+        className={[styles.trigger, triggerClassName].filter(Boolean).join(' ')}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="true"
         aria-expanded={isOpen}
+        aria-label={triggerLabel}
       >
         {trigger}
       </button>

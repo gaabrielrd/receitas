@@ -162,12 +162,17 @@ function InvitationManagement() {
                 </span>
               </div>
               {invitation.status === 'active' ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => void revokeInvitation(invitation.code).catch(() => undefined)}
-                >
-                  Revogar
-                </Button>
+                <div className={styles.invitationActions}>
+                  <Button variant="secondary" onClick={() => void copy(invitation.code)}>
+                    Copiar link
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => void revokeInvitation(invitation.code).catch(() => undefined)}
+                  >
+                    Revogar
+                  </Button>
+                </div>
               ) : null}
             </li>
           ))}
@@ -224,7 +229,7 @@ function MemberManagement() {
                 <strong>
                   {member.name} {isCurrentUser ? <span>(você)</span> : null}
                 </strong>
-                <span>{member.role === 'owner' ? 'Proprietária' : member.email}</span>
+                <span>{member.role === 'owner' ? 'Proprietário' : member.email}</span>
               </div>
               {isOwner && !isCurrentUser && member.role !== 'owner' ? (
                 <div className={styles.memberActions}>
@@ -233,7 +238,7 @@ function MemberManagement() {
                     disabled={status === 'saving'}
                     onClick={() => void confirmTransfer(member.uid, member.name)}
                   >
-                    Tornar proprietária
+                    Tornar proprietário
                   </Button>
                   <Button
                     variant="secondary"
@@ -378,7 +383,7 @@ export function GroupsPage() {
                 onClick={() => selectGroup(group.id)}
               >
                 <span>{group.name}</span>
-                <small>{group.role === 'owner' ? 'Proprietária' : 'Participante'}</small>
+                <small>{group.role === 'owner' ? 'Proprietário' : 'Participante'}</small>
               </button>
             ))}
           </nav>

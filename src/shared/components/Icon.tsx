@@ -17,6 +17,7 @@ import inbox from '@material-symbols/svg-400/rounded/inbox.svg';
 import installDesktop from '@material-symbols/svg-400/rounded/install_desktop.svg';
 import login from '@material-symbols/svg-400/rounded/login.svg';
 import logout from '@material-symbols/svg-400/rounded/logout.svg';
+import moreHoriz from '@material-symbols/svg-400/rounded/more_horiz.svg';
 import expandMore from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg';
 import photoLibrary from '@material-symbols/svg-400/rounded/photo_library.svg';
 import playArrow from '@material-symbols/svg-400/rounded/play_arrow.svg';
@@ -52,6 +53,7 @@ const icons = {
   install_desktop: installDesktop,
   login,
   logout,
+  more_horiz: moreHoriz,
   palette,
   photo_library: photoLibrary,
   play_arrow: playArrow,

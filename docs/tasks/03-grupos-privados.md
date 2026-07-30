@@ -44,11 +44,12 @@ Criar a feature `groups`, documentos versionados e regras de segurança por part
 
 ## Critérios de aceite
 
-- [x] Pessoa autenticada cria um grupo e se torna proprietária.
+- [x] Pessoa autenticada cria um grupo e assume o papel de proprietário.
 - [x] A lista mostra somente grupos dos quais a pessoa participa.
 - [x] Convite válido permite entrada e convite expirado ou revogado é rejeitado.
-- [x] Apenas a proprietária gerencia convites e participantes.
-- [x] A proprietária transfere a propriedade antes de sair.
+- [x] Apenas o proprietário gerencia convites e participantes.
+- [x] O proprietário transfere a propriedade antes de sair.
+- [x] Convites ativos já criados permitem copiar novamente o link, além de revogá-lo.
 - [x] Regras e Functions rejeitam acesso ou mutação forjados pelo cliente.
 - [x] Estados vazios e de erro oferecem próxima ação clara.
 - [x] `npm run validate` passa.
@@ -59,7 +60,7 @@ Criar a feature `groups`, documentos versionados e regras de segurança por part
 - [x] Definir repositório Firestore e contratos de Functions.
 - [x] Implementar regras Firestore e testes de autorização no emulador.
 - [x] Implementar criação, listagem, seleção e renomeação.
-- [x] Implementar geração e revogação de convite pela proprietária.
+- [x] Implementar geração, nova cópia do link e revogação de convite pelo proprietário.
 - [x] Implementar aceite transacional, expiração e idempotência do convite.
 - [x] Implementar lista, remoção, transferência e saída de participantes.
 - [x] Criar telas responsivas e acessíveis para lista e gestão do grupo.

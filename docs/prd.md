@@ -75,18 +75,18 @@ Pessoas do mesmo grupo que consultam ou editam receitas pelo computador e partic
 - **Quem:** pessoa autenticada.
 - **Interface/gatilho:** criação de grupo ou abertura de grupo existente.
 - **Entrada:** nome do grupo.
-- **Comportamento:** criar o grupo com a pessoa como proprietária ou mostrar somente grupos dos quais ela é participante.
+- **Comportamento:** criar o grupo com a pessoa no papel de proprietário ou mostrar somente grupos dos quais ela é participante.
 - **Saída:** espaço privado com participantes e receitas do grupo.
 - **Exceções:** acesso sem participação é negado; nome ausente impede a criação e mostra validação.
 
 ### RF-03 — Convidar e gerenciar participantes
 
-- **Quem:** proprietária do grupo.
+- **Quem:** proprietário do grupo.
 - **Interface/gatilho:** área de participantes.
 - **Entrada:** geração de link ou código de convite.
 - **Comportamento:** criar convite revogável com validade de sete dias, permitir remover participantes e transferir a propriedade.
 - **Saída:** convite compartilhável e lista de participantes atualizada.
-- **Exceções:** convite expirado ou revogado não permite entrada; a proprietária não pode sair antes de transferir a propriedade.
+- **Exceções:** convite expirado ou revogado não permite entrada; o proprietário não pode sair antes de transferir a propriedade.
 
 ### RF-04 — Criar e editar receita manualmente
 
@@ -162,12 +162,12 @@ Pessoas do mesmo grupo que consultam ou editam receitas pelo computador e partic
 
 ### RF-12 — Excluir dados e conta
 
-- **Quem:** pessoa autenticada ou proprietária de grupo.
+- **Quem:** pessoa autenticada ou proprietário de grupo.
 - **Interface/gatilho:** ação de excluir receita, grupo ou conta, sempre com confirmação.
 - **Entrada:** alvo da exclusão e confirmação explícita.
-- **Comportamento:** o autor exclui sua receita; a proprietária exclui o grupo e seus dados relacionados; a exclusão da conta cancela a assinatura, remove login e perfil e anonimiza autoria em dados compartilhados.
+- **Comportamento:** o autor exclui sua receita; o proprietário exclui o grupo e seus dados relacionados; a exclusão da conta cancela a assinatura, remove login e perfil e anonimiza autoria em dados compartilhados.
 - **Saída:** alvo removido ou autoria anonimizada conforme a regra aplicável.
-- **Exceções:** proprietária deve transferir seus grupos antes de excluir a conta; registros que Stripe ou obrigações legais precisam conservar permanecem fora do app.
+- **Exceções:** o proprietário deve transferir seus grupos antes de excluir a conta; registros que Stripe ou obrigações legais precisam conservar permanecem fora do app.
 
 ### RF-13 — Informar estados e recuperar falhas
 
@@ -183,10 +183,10 @@ Pessoas do mesmo grupo que consultam ou editam receitas pelo computador e partic
 - **RN-01:** somente pessoas autenticadas com Google podem acessar o app.
 - **RN-02:** uma pessoa pode participar de vários grupos, mas cada receita pertence a exatamente um grupo e não pode ser transferida nesta versão.
 - **RN-03:** somente participantes do grupo podem ler ou alterar seus dados.
-- **RN-04:** quem cria o grupo é sua proprietária; somente essa pessoa gerencia convites, participantes e exclusão do grupo.
+- **RN-04:** quem cria o grupo assume o papel de proprietário; somente essa pessoa gerencia convites, participantes e exclusão do grupo.
 - **RN-05:** todos os participantes podem criar e editar receitas; somente o autor pode excluir sua própria receita.
 - **RN-06:** convites são revogáveis e expiram sete dias após a criação.
-- **RN-07:** a proprietária precisa transferir a propriedade antes de sair do grupo ou excluir a conta.
+- **RN-07:** o proprietário precisa transferir a propriedade antes de sair do grupo ou excluir a conta.
 - **RN-08:** receita válida exige nome, pelo menos um ingrediente com nome e pelo menos uma etapa com instrução.
 - **RN-09:** porções, quantidade, unidade, duração de etapa e imagem são opcionais.
 - **RN-10:** cada início de preparo cria uma sessão independente e preserva o histórico anterior.
@@ -206,7 +206,7 @@ Pessoas do mesmo grupo que consultam ou editam receitas pelo computador e partic
 | Dado/arquivo         | Formato                                                      | Origem                            | Obrigatório            | Armazenamento e prazo                                              | Alteração/exclusão                                                      | Sensível                                 |
 | -------------------- | ------------------------------------------------------------ | --------------------------------- | ---------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------- |
 | Perfil               | UID, nome, e-mail e foto da conta Google                     | Firebase Authentication           | Sim                    | Firebase enquanto a conta existir                                  | Removido ao excluir a conta                                             | Sim; acesso autenticado                  |
-| Grupo e participação | Identificador, nome, proprietário, membros e convites        | Pessoas do grupo                  | Sim                    | Firestore até exclusão do grupo                                    | Proprietária gerencia; convite expira em sete dias                      | Sim; regras por participação             |
+| Grupo e participação | Identificador, nome, proprietário, membros e convites        | Pessoas do grupo                  | Sim                    | Firestore até exclusão do grupo                                    | Proprietário gerencia; convite expira em sete dias                      | Sim; regras por participação             |
 | Receita              | Nome, porções, ingredientes, etapas, imagem, autor e revisão | Pessoa ou sugestão revisada da IA | Sim                    | Firestore até exclusão da receita ou grupo                         | Participantes editam; autor exclui                                      | Não, mas é privada ao grupo              |
 | Sessão de preparo    | Cópia dos itens, estados, autoria, horários e status         | Participantes                     | Sim ao iniciar preparo | Firestore até exclusão do grupo                                    | Participantes atualizam; histórico encerrado é somente leitura          | Não, mas é privada ao grupo              |
 | Imagem               | Arquivo enviado ou imagem 1K gerada                          | Dispositivo ou Gemini             | Não                    | Firebase Storage até troca ou exclusão da receita ou grupo         | Participantes substituem; remoção acompanha a receita                   | Pode conter conteúdo enviado pela pessoa |

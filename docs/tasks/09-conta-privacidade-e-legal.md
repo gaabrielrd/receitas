@@ -22,7 +22,7 @@ Permitir exclusão segura da conta, anonimização de autoria, cancelamento da a
 
 ## Suposições
 
-- Pessoa proprietária deve transferir todos os grupos antes de excluir a conta.
+- O proprietário deve transferir todos os grupos antes de excluir a conta.
 - Dados compartilhados permanecem com autoria anonimizada.
 - Registros obrigatórios do Stripe seguem retenção externa e não aparecem como conta ativa.
 
@@ -46,7 +46,7 @@ Completar `auth` com fluxo transacional de exclusão coordenado por Function. A 
 
 ## Critérios de aceite
 
-- [ ] Proprietária de grupo não exclui a conta até transferir propriedade.
+- [ ] Proprietário de grupo não exclui a conta até transferir propriedade.
 - [ ] Confirmação cancelada não altera dados nem assinatura.
 - [ ] Exclusão cancela a assinatura e impede novo login com a credencial removida.
 - [ ] Perfil deixa de aparecer e autoria compartilhada fica anonimizada.

@@ -5,7 +5,7 @@ import { usePreparations } from '@/features/preparations';
 
 import { useAuth } from '@/features/auth';
 import { useGroups } from '@/features/groups';
-import { Button, Icon, StatusView } from '@/shared/components';
+import { Button, Dropdown, DropdownItem, Icon, StatusView } from '@/shared/components';
 import {
   AIGeneratorDialog,
   AIGalleryDialog,
@@ -385,12 +385,13 @@ function RecipeEditor({
         {baseRecipe?.image && imageChange.type === 'keep' ? (
           <img src={baseRecipe.image.url} alt={`Imagem atual de ${baseRecipe.name}`} />
         ) : null}
-        <label>
+        <div className={styles.imagePicker}>
           <span>JPEG, PNG ou WebP de até 5 MiB</span>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <div className={styles.imageActions} role="group" aria-label="Ações da imagem">
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              aria-label="JPEG, PNG ou WebP de até 5 MiB"
               aria-invalid={Boolean(imageIssue)}
               onChange={(event) => selectImage(event.target.files?.[0])}
             />
@@ -410,21 +411,21 @@ function RecipeEditor({
             >
               Gerar Imagem
             </Button>
+            {baseRecipe?.image && imageChange.type !== 'remove' ? (
+              <Button
+                variant="secondary"
+                icon="delete"
+                onClick={() => setImageChange({ type: 'remove' })}
+              >
+                Remover imagem
+              </Button>
+            ) : null}
           </div>
-        </label>
+        </div>
         {imageChange.type === 'replace' ? (
           <p role="status">Nova imagem: {imageChange.file.name}</p>
         ) : null}
         {imageIssue ? <small role="alert">{imageIssue}</small> : null}
-        {baseRecipe?.image && imageChange.type !== 'remove' ? (
-          <Button
-            variant="secondary"
-            icon="delete"
-            onClick={() => setImageChange({ type: 'remove' })}
-          >
-            Remover imagem
-          </Button>
-        ) : null}
       </fieldset>
 
       {galleryOpen && (
@@ -527,19 +528,27 @@ function RecipeDetail({
           >
             {activePrep ? 'Continuar preparo' : 'Iniciar preparo'}
           </Button>
-          <Button variant="secondary" icon="edit" onClick={onEdit}>
-            Editar
-          </Button>
-          {canDelete ? (
-            <Button
-              variant="secondary"
-              icon="delete"
-              disabled={status === 'saving'}
-              onClick={() => void confirmDelete()}
-            >
-              Excluir
-            </Button>
-          ) : null}
+          <Dropdown
+            align="right"
+            trigger={<Icon name="more_horiz" />}
+            triggerClassName={styles.recipeActionsTrigger}
+            triggerLabel="Mais ações da receita"
+          >
+            <DropdownItem onClick={onEdit}>
+              <Icon name="edit" size="small" />
+              Editar
+            </DropdownItem>
+            {canDelete ? (
+              <DropdownItem
+                className={styles.dangerMenuItem}
+                disabled={status === 'saving'}
+                onClick={() => void confirmDelete()}
+              >
+                <Icon name="delete" size="small" />
+                Excluir
+              </DropdownItem>
+            ) : null}
+          </Dropdown>
         </div>
       </header>
       <div className={styles.recipeColumns}>
@@ -631,6 +640,10 @@ export function RecipesPage() {
     setEditorState({ active: true, aiData: { draft, file: imageFile } });
   }
 
+  const aiDialog = aiDialogOpen ? (
+    <AIGeneratorDialog onClose={() => setAiDialogOpen(false)} onConfirm={handleAiConfirm} />
+  ) : null;
+
   if (!selectedGroup) {
     return (
       <StatusView
@@ -645,15 +658,18 @@ export function RecipesPage() {
 
   if (editorState.active) {
     return (
-      <RecipeEditor
-        recipe={selectedRecipe}
-        initialAiData={editorState.aiData}
-        onClose={() => {
-          setEditorState({ active: false });
-          clearFeedback();
-        }}
-        onOpenAiDialog={() => setAiDialogOpen(true)}
-      />
+      <>
+        <RecipeEditor
+          recipe={selectedRecipe}
+          initialAiData={editorState.aiData}
+          onClose={() => {
+            setEditorState({ active: false });
+            clearFeedback();
+          }}
+          onOpenAiDialog={() => setAiDialogOpen(true)}
+        />
+        {aiDialog}
+      </>
     );
   }
 
@@ -682,9 +698,7 @@ export function RecipesPage() {
         </div>
       </header>
 
-      {aiDialogOpen && (
-        <AIGeneratorDialog onClose={() => setAiDialogOpen(false)} onConfirm={handleAiConfirm} />
-      )}
+      {aiDialog}
 
       {error || warning ? (
         <div className={styles.feedback} role={error ? 'alert' : 'status'}>

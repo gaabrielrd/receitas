@@ -25,6 +25,20 @@ import {
   toggleStep,
 } from '@/features/preparations';
 
+vi.mock('../../ai-generation', async () => {
+  const actual = await vi.importActual<typeof import('../../ai-generation')>('../../ai-generation');
+  return {
+    ...actual,
+    AIGeneratorDialog: ({ onClose }: { onClose: () => void }) => (
+      <div role="dialog" aria-label="Gerar receita com IA">
+        <button type="button" onClick={onClose}>
+          Fechar gerador
+        </button>
+      </div>
+    ),
+  };
+});
+
 const profile: AuthProfile = {
   uid: 'ana',
   displayName: 'Ana Cozinha',
@@ -99,6 +113,18 @@ describe('modelo de receita', () => {
 });
 
 describe('acervo de receitas', () => {
+  it('abre e fecha o gerador de receita com IA a partir do editor', async () => {
+    const { user } = renderRecipes();
+    await user.click(await screen.findByRole('button', { name: 'Criar primeira receita' }));
+
+    await user.click(screen.getByRole('button', { name: 'Gerar com IA' }));
+    expect(screen.getByRole('dialog', { name: 'Gerar receita com IA' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Fechar gerador' }));
+    expect(screen.queryByRole('dialog', { name: 'Gerar receita com IA' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nome da receita' })).toBeVisible();
+  });
+
   it('foca o primeiro erro e cria receita mantendo a ordem escolhida', async () => {
     const { user } = renderRecipes();
     await user.click(await screen.findByRole('button', { name: 'Criar primeira receita' }));
@@ -128,7 +154,9 @@ describe('acervo de receitas', () => {
     const { user } = renderRecipes(service);
 
     await user.click(await screen.findByRole('button', { name: /Bolo de milho/ }));
-    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.queryByRole('menuitem', { name: 'Editar' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mais ações da receita' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
     const name = screen.getByRole('textbox', { name: 'Nome da receita' });
     await user.clear(name);
     await user.type(name, 'Minha versão local');
@@ -154,13 +182,18 @@ describe('acervo de receitas', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('JPEG, PNG ou WebP');
     expect(name).toHaveValue('Sopa');
+    const imageActions = screen.getByRole('group', { name: 'Ações da imagem' });
+    expect(within(imageActions).getByRole('button', { name: 'Galeria IA' })).toBeVisible();
+    expect(within(imageActions).getByRole('button', { name: 'Gerar Imagem' })).toBeVisible();
   });
 
   it('remove da lista uma receita excluída pelo autor', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderRecipes(new FakeRecipesService([recipe()]));
     await user.click(await screen.findByRole('button', { name: /Bolo de milho/ }));
-    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    expect(screen.queryByRole('menuitem', { name: 'Excluir' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mais ações da receita' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Excluir' }));
     await waitFor(() => expect(screen.queryByText('Bolo de milho')).not.toBeInTheDocument());
     confirm.mockRestore();
   });

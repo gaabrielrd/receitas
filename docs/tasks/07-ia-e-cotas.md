@@ -1,6 +1,6 @@
 # Fase 07 — IA e cotas
 
-**Estado auditado em 2026-07-29:** implementação local disponível; API e IAM configurados, com teste autenticado pelo app e deploy pendentes.
+**Estado auditado em 2026-07-30:** implementação e deploy da Function de imagem disponíveis; falta confirmar a geração completa pelo app.
 
 ## Contexto
 
@@ -76,11 +76,11 @@ Criar a feature `ai-generation` e uma callable Function. Em transação, a funç
 - A geração estruturada de receita, a prévia editável e os contadores mensais Free já possuem implementação.
 - Requisições carregam um identificador idempotente. Reservas simultâneas com o mesmo identificador não geram duas vezes; resultados confirmados são reutilizados, falhas removem a reserva e leases de dez minutos recuperam interrupções abruptas.
 - A resposta estruturada é validada quanto a nome, porções, ingredientes e etapas antes de chegar ao cliente.
-- A imagem usa Vertex AI com API `v1`, `imagen-4.0-generate-001`, proporção 16:9 e tamanho 1K. Projeto e região vêm do runtime, sem identificador de produção fixo na feature.
+- A imagem usa Vertex AI com API `v1`, `gemini-3.1-flash-image`, `generateContent`, proporção 16:9 e tamanho 1K. O endpoint é `global`, única localização suportada pelo modelo; Firestore e Storage continuam em São Paulo.
 - Todo acesso do cliente ao Storage passa por `AIGenerationService` e pelo cliente Firebase injetado. Imagens em `generated/{userId}` são legíveis somente pela própria conta, com contrato no Storage Emulator.
 - O service agent do Firebase Storage foi provisionado com os papéis padrão e acesso cross-service ao Firestore; `storage.rules` compilou e foi publicado com sucesso.
 - `functions/ai-generation.js` participa da verificação sintática e possui testes de formato, período, limite mensal, idempotência, concorrência, falha, expiração de reserva, nova tentativa e autenticação.
-- A Vertex AI API foi habilitada e `roles/aiplatform.user` foi concedido tanto à conta de diagnóstico quanto ao service account confirmado da Function. O teste local ainda lê Application Default Credentials de outra identidade; alinhe-as com `gcloud auth application-default login`, publique a Function e repita a geração autenticada pelo app.
+- A Vertex AI API foi habilitada e `roles/aiplatform.user` foi concedido tanto à conta de diagnóstico quanto ao service account confirmado da Function. Em 30 de julho de 2026, os logs confirmaram autenticação e App Check válidos, mas o endpoint Imagen anterior não estava acessível; a implementação foi migrada e publicada na revisão `aigeneraterecipeimage-00010-wof` com o modelo Gemini de imagem recomendado. Falta repetir a geração autenticada pelo app.
 
 ## Riscos
 

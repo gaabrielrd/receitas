@@ -8,22 +8,26 @@ if (!project) {
 const ai = new GoogleGenAI({
   vertexai: true,
   project,
-  location: 'us-central1',
+  location: 'global',
   apiVersion: 'v1',
 });
 
 async function run() {
-  const response = await ai.models.generateImages({
-    model: 'imagen-4.0-generate-001',
-    prompt: 'A test image of a cake',
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.1-flash-image',
+    contents: 'A test image of a cake',
     config: {
-      numberOfImages: 1,
-      outputMimeType: 'image/jpeg',
-      aspectRatio: '16:9',
-      imageSize: '1K',
+      responseModalities: ['IMAGE'],
+      imageConfig: {
+        outputMimeType: 'image/jpeg',
+        aspectRatio: '16:9',
+        imageSize: '1K',
+      },
     },
   });
-  console.log('SUCCESS', response.generatedImages.length);
+  const image = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data);
+  if (!image) throw new Error('Nenhuma imagem retornada pelo modelo.');
+  console.log('SUCCESS', image.inlineData.mimeType);
 }
 
 run().catch((error) => {

@@ -80,7 +80,7 @@ O estado é local aos componentes ou às features. Não usamos gerenciador globa
 
 ### Estado incremental da implementação
 
-Na auditoria de 29 de julho de 2026, as fases 01 a 04 estão concluídas. `preparations` possui fluxo principal, histórico navegável e atualizações atômicas; o início transacional e a validação colaborativa completa continuam pendentes. `ai-generation`, da fase 07, possui prévias, cotas idempotentes e imagens implementadas localmente; a Vertex AI API e o IAM do runtime estão configurados, mas a validação real pelo app aguarda deploy. As seções seguintes descrevem a arquitetura aprovada, inclusive capacidades futuras, e não devem ser interpretadas isoladamente como comprovação de conclusão.
+Na auditoria de 30 de julho de 2026, as fases 01 a 04 estão concluídas. `preparations` possui fluxo principal, histórico navegável e atualizações atômicas; o início transacional e a validação colaborativa completa continuam pendentes. `ai-generation`, da fase 07, possui prévias, cotas idempotentes e imagens publicadas com API, IAM e endpoint global configurados; falta confirmar a geração completa pelo app. As seções seguintes descrevem a arquitetura aprovada, inclusive capacidades futuras, e não devem ser interpretadas isoladamente como comprovação de conclusão.
 
 ### Limite do sistema e interfaces
 
@@ -117,7 +117,7 @@ Cada feature expõe somente seu `index.ts`. Dependências entre capacidades pass
 
 O modelo persistido possui as entidades lógicas perfil, grupo, participação, convite, receita, sessão de preparo, consumo mensal de IA e assinatura. Documentos do Firestore devem ser versionados quando houver formato sujeito a migração e validados na fronteira antes de entrar nos modelos.
 
-- Grupos referenciam proprietária e participantes; receitas e sessões pertencem a exatamente um grupo.
+- Grupos referenciam proprietário e participantes; receitas e sessões pertencem a exatamente um grupo.
 - Receitas guardam uma revisão monotônica. O salvamento compara a revisão lida com a atual e rejeita sobrescrita concorrente, preservando a entrada local para revisão.
 - Uma sessão recebe uma cópia ordenada dos ingredientes e etapas da receita no momento em que começa. Alterar a receita depois não modifica sessões existentes.
 - Atualizações de checklist registram estado, pessoa e horário. Para o mesmo item, a gravação mais recente prevalece.
@@ -131,13 +131,13 @@ Dados compartilhados permanecem no grupo quando uma conta é excluída, com auto
 
 #### Autenticação e autorização
 
-O Firebase Authentication identifica a pessoa com Google. Regras do Firestore e Storage autorizam acesso pela participação no grupo; apenas a proprietária gerencia participantes e apenas o autor exclui sua receita. App Check com reCAPTCHA Enterprise reduz chamadas originadas fora do app.
+O Firebase Authentication identifica a pessoa com Google. Regras do Firestore e Storage autorizam acesso pela participação no grupo; apenas o proprietário gerencia participantes e apenas o autor exclui sua receita. App Check com reCAPTCHA Enterprise reduz chamadas originadas fora do app.
 
 Na fase 2, `features/auth` expõe o contrato de sessão, o adaptador Firebase, um fake de testes e os componentes de entrada e proteção de rotas. `AuthProvider` observa a sessão antes de liberar qualquer rota privada, evitando a exibição transitória de conteúdo protegido. O perfil externo é validado na fronteira e persistido em `profiles/{uid}`; as regras permitem somente ao próprio UID ler ou gravar os campos previstos e negam todos os demais caminhos. A persistência da sessão e dos tokens permanece exclusivamente sob responsabilidade do Firebase Authentication.
 
 `features/themes` mantém seis paletas fechadas, aplica tokens semânticos no elemento raiz e observa `themeId` no perfil autenticado. `ThemeProvider` fica dentro de `AuthProvider`, recebe o serviço Firestore pela composição de `app/` e retorna ao tema público padrão no logout. A seleção é pré-visualizada imediatamente, mas só vira estado confirmado após a escrita; falhas restauram a última escolha confirmada. As regras aceitam apenas os seis identificadores conhecidos.
 
-Na fase 3, `features/groups` observa a lista pessoal em `profiles/{uid}/groups` e usa `groups/{groupId}/members/{uid}` como fonte de autorização. O grupo, participantes e convites são documentos versionados. O cliente possui somente leitura autorizada: criação, renomeação, convites, aceite, remoção, transferência e saída chamam Functions autenticadas com App Check, que validam a proprietária e atualizam grupo, participação e resumo pessoal em transação. Convites usam token opaco, expiram em sete dias e podem ser revogados; o aceite repetido por quem já participa é idempotente.
+Na fase 3, `features/groups` observa a lista pessoal em `profiles/{uid}/groups` e usa `groups/{groupId}/members/{uid}` como fonte de autorização. O grupo, participantes e convites são documentos versionados. O cliente possui somente leitura autorizada: criação, renomeação, convites, aceite, remoção, transferência e saída chamam Functions autenticadas com App Check, que validam o proprietário e atualizam grupo, participação e resumo pessoal em transação. Convites usam token opaco, expiram em sete dias e podem ser revogados; enquanto ativos, seus links podem ser copiados novamente. O aceite repetido por quem já participa é idempotente.
 
 Na fase 4, `features/recipes` persiste documentos em `groups/{groupId}/recipes/{recipeId}`. Ingredientes e etapas são listas ordenadas com identificadores estáveis; cada edição compara a revisão lida em uma transação e incrementa o número exatamente uma vez. Em conflito, o serviço devolve a versão atual sem descartar o rascunho local. Participantes podem criar e editar, mas somente o autor exclui. Imagens opcionais ficam em `groups/{groupId}/recipes/{recipeId}/`, aceitam JPEG, PNG ou WebP de até 5 MiB e são substituídas depois que a nova gravação está pronta; falha de limpeza vira aviso separado do resultado principal.
 
@@ -147,7 +147,7 @@ Listeners do Firestore atualizam receitas e sessões online. Eventos remotos de 
 
 #### Geração por IA
 
-O navegador chama uma callable Cloud Function autenticada e protegida por App Check. A função usa transação no Firestore para verificar plano e consumo e reservar uma unidade da cota, rejeita limites esgotados, acessa o Gemini com credenciais do Secret Manager e confirma o consumo somente quando a geração termina. Uma falha libera a reserva sem consumir a cota; reservas possuem validade de dez minutos para recuperação automática após interrupções abruptas. Respostas de receita seguem um formato estruturado; imagens são geradas em resolução 1K e armazenadas no Storage. Toda resposta volta como prévia editável e nunca é salva automaticamente.
+O navegador chama uma callable Cloud Function autenticada e protegida por App Check. A função usa transação no Firestore para verificar plano e consumo e reservar uma unidade da cota, rejeita limites esgotados, acessa o Gemini com credenciais do Secret Manager e confirma o consumo somente quando a geração termina. Uma falha libera a reserva sem consumir a cota; reservas possuem validade de dez minutos para recuperação automática após interrupções abruptas. Respostas de receita seguem um formato estruturado; imagens são geradas em resolução 1K pelo `gemini-3.1-flash-image` no endpoint global e armazenadas no Storage em São Paulo. Portanto, a persistência permanece regional, mas o processamento de IA não possui residência no Brasil. Toda resposta volta como prévia editável e nunca é salva automaticamente.
 
 Essa fronteira substitui a chamada direta do navegador ao Firebase AI Logic porque a limitação nativa por usuário não distingue cotas mensais Free e Premium.
 
