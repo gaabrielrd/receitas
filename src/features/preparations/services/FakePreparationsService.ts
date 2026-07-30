@@ -6,7 +6,7 @@ import {
 } from './PreparationsService';
 
 export class FakePreparationsService implements PreparationsService {
-  private preparations: Preparation[] = [];
+  private preparations: Preparation[];
   private groupObservers = new Set<{ groupId: string; observer: PreparationsObserver }>();
   private docObservers = new Set<{
     groupId: string;
@@ -16,6 +16,10 @@ export class FakePreparationsService implements PreparationsService {
       error(error: PreparationsError): void;
     };
   }>();
+
+  public constructor(initialPreparations: readonly Preparation[] = []) {
+    this.preparations = initialPreparations.map((preparation) => ({ ...preparation }));
+  }
 
   public observePreparations(groupId: string, observer: PreparationsObserver): () => void {
     const item = { groupId, observer };

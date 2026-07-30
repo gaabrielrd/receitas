@@ -7,6 +7,7 @@ import {
   completePreparation,
   reopenPreparation,
   detectRemoteAction,
+  describePreparationChange,
 } from './preparation';
 
 describe('Preparation Model', () => {
@@ -116,5 +117,30 @@ describe('Preparation Model', () => {
     // Ações do próprio usuário não devem gerar evento remoto
     const ownAction = detectRemoteAction(prepInitial, prepRemoteCheck, 'user-2');
     expect(ownAction).toBeNull();
+  });
+
+  it('descreve somente a intenção atômica de uma marcação', () => {
+    const initial = startPreparation('prep-1', 'group-1', dummyRecipe, 'user-1', 'Ana');
+    const ingredient = toggleIngredient(initial, 'ing-1', 'user-1', 'Ana');
+    const step = toggleStep(initial, 'step-2', 'user-1', 'Ana');
+
+    expect(describePreparationChange(initial, ingredient)).toEqual({
+      type: 'ingredient',
+      itemId: 'ing-1',
+      checked: true,
+    });
+    expect(describePreparationChange(initial, step)).toEqual({
+      type: 'step',
+      itemId: 'step-2',
+      checked: true,
+    });
+  });
+
+  it('rejeita uma gravação ambígua com vários itens alterados', () => {
+    const initial = startPreparation('prep-1', 'group-1', dummyRecipe, 'user-1', 'Ana');
+    const first = toggleIngredient(initial, 'ing-1');
+    const second = toggleIngredient(first, 'ing-2');
+
+    expect(() => describePreparationChange(initial, second)).toThrow(/ambígua/i);
   });
 });

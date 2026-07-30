@@ -1,15 +1,25 @@
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   doc,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
+  updateDoc,
   deleteDoc,
   type Firestore,
 } from 'firebase/firestore';
 
-import { parsePreparation, PREPARATION_DOCUMENT_VERSION, type Preparation } from '../model';
+import {
+  canCompletePreparation,
+  describePreparationChange,
+  parsePreparation,
+  PREPARATION_DOCUMENT_VERSION,
+  type Preparation,
+} from '../model';
 import {
   PreparationsError,
   type PreparationsObserver,
@@ -96,7 +106,10 @@ export class FirebasePreparationsService implements PreparationsService {
     );
   }
 
-  public async savePreparation(preparation: Preparation): Promise<void> {
+  public async savePreparation(
+    preparation: Preparation,
+    basePreparation?: Preparation,
+  ): Promise<void> {
     try {
       const docRef = doc(
         this.database,
@@ -119,7 +132,67 @@ export class FirebasePreparationsService implements PreparationsService {
         updatedAt: preparation.updatedAt,
       };
 
-      await setDoc(docRef, data);
+      if (!basePreparation) {
+        await setDoc(docRef, data);
+        return;
+      }
+
+      const change = describePreparationChange(basePreparation, preparation);
+      const eventPatch = {
+        lastUpdatedBy: preparation.lastUpdatedBy ?? null,
+        updatedAt: preparation.updatedAt,
+      };
+
+      if (change.type === 'ingredient') {
+        await updateDoc(docRef, {
+          checkedIngredients: change.checked
+            ? arrayUnion(change.itemId)
+            : arrayRemove(change.itemId),
+          ...eventPatch,
+        });
+        return;
+      }
+
+      if (change.type === 'step') {
+        await updateDoc(docRef, {
+          checkedSteps: change.checked ? arrayUnion(change.itemId) : arrayRemove(change.itemId),
+          ...eventPatch,
+        });
+        return;
+      }
+
+      if (change.type === 'reopen') {
+        await updateDoc(docRef, {
+          status: 'active',
+          completedBy: null,
+          ...eventPatch,
+        });
+        return;
+      }
+
+      await runTransaction(this.database, async (transaction) => {
+        const snapshot = await transaction.get(docRef);
+        const current = snapshot.exists()
+          ? parsePreparation(preparation.groupId, preparation.id, snapshot.data())
+          : null;
+        if (!current) {
+          throw new PreparationsError(
+            'A sessão de preparo não está mais disponível.',
+            'preparations/not-found',
+          );
+        }
+        if (!canCompletePreparation(current)) {
+          throw new PreparationsError(
+            'Outro participante deixou itens pendentes. Revise a sessão antes de concluir.',
+            'preparations/pending-items',
+          );
+        }
+        transaction.update(docRef, {
+          status: 'completed',
+          completedBy: preparation.completedBy,
+          ...eventPatch,
+        });
+      });
     } catch (error) {
       throw translatedError(error);
     }

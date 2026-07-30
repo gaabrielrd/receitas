@@ -21,7 +21,7 @@ Configuração ausente ou incoerente não derruba a página: o shell mostra quai
 
 ## PWA e Hosting
 
-`vite-plugin-pwa` gera o manifesto e o service worker durante `npm run build:bundle`. O cache contém apenas o shell estático; estratégias offline de dados compartilhados pertencem à fase de colaboração. `firebase.json` prepara o diretório `dist` e o fallback de rotas para o Firebase Hosting.
+`vite-plugin-pwa` gera o manifesto e o service worker durante `npm run build:bundle`. O cache do service worker contém apenas o shell estático; dados compartilhados usam o cache persistente do próprio Firestore. A implementação sinaliza conexão perdida e gravações pendentes, mas os cenários com duas instâncias, concorrência e reconexão ainda aguardam a validação prevista na fase 06. `firebase.json` prepara o diretório `dist` e o fallback de rotas para o Firebase Hosting.
 
 O projeto padrão de publicação é `fome-64e16`, registrado em `.firebaserc`. Depois de autenticar o Firebase CLI, rode `npm run validate` e então `firebase deploy` para publicar Hosting, Functions, regras e índices do Firestore e regras do Storage. Os scripts de emulador informam `--project demo-receitas` explicitamente e não usam o destino real por acidente.
 

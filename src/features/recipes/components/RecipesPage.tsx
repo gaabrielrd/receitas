@@ -6,8 +6,12 @@ import { usePreparations } from '@/features/preparations';
 import { useAuth } from '@/features/auth';
 import { useGroups } from '@/features/groups';
 import { Button, Icon, StatusView } from '@/shared/components';
-import { getStorage, ref, getBytes } from 'firebase/storage';
-import { AIGeneratorDialog, type GeneratedRecipePreview } from '../../ai-generation';
+import {
+  AIGeneratorDialog,
+  AIGalleryDialog,
+  AIImageGeneratorDialog,
+  type GeneratedRecipePreview,
+} from '../../ai-generation';
 
 import {
   createRecipeDraft,
@@ -62,7 +66,22 @@ function RecipeEditor({
     initialAiData?.file ? { type: 'replace', file: initialAiData.file } : { type: 'keep' },
   );
   const [imageIssue, setImageIssue] = useState<string | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [imageGeneratorOpen, setImageGeneratorOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+
+  const [prevAiData, setPrevAiData] = useState(initialAiData);
+  if (initialAiData !== prevAiData) {
+    setPrevAiData(initialAiData);
+    if (initialAiData) {
+      setDraft(initialAiData.draft);
+      if (initialAiData.file) {
+        setImageChange({ type: 'replace', file: initialAiData.file });
+      }
+      setErrors({});
+      setImageIssue(null);
+    }
+  }
 
   function updateIngredient(id: string, patch: Partial<RecipeIngredient>) {
     setDraft((current) => ({
@@ -368,12 +387,30 @@ function RecipeEditor({
         ) : null}
         <label>
           <span>JPEG, PNG ou WebP de até 5 MiB</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            aria-invalid={Boolean(imageIssue)}
-            onChange={(event) => selectImage(event.target.files?.[0])}
-          />
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-invalid={Boolean(imageIssue)}
+              onChange={(event) => selectImage(event.target.files?.[0])}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              icon="photo_library"
+              onClick={() => setGalleryOpen(true)}
+            >
+              Galeria IA
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              icon="palette"
+              onClick={() => setImageGeneratorOpen(true)}
+            >
+              Gerar Imagem
+            </Button>
+          </div>
         </label>
         {imageChange.type === 'replace' ? (
           <p role="status">Nova imagem: {imageChange.file.name}</p>
@@ -389,6 +426,27 @@ function RecipeEditor({
           </Button>
         ) : null}
       </fieldset>
+
+      {galleryOpen && (
+        <AIGalleryDialog
+          onClose={() => setGalleryOpen(false)}
+          onSelect={(file) => {
+            selectImage(file);
+            setGalleryOpen(false);
+          }}
+        />
+      )}
+
+      {imageGeneratorOpen && (
+        <AIImageGeneratorDialog
+          initialPrompt={draft.name || ''}
+          onClose={() => setImageGeneratorOpen(false)}
+          onConfirm={(file) => {
+            selectImage(file);
+            setImageGeneratorOpen(false);
+          }}
+        />
+      )}
 
       <footer className={styles.editorFooter}>
         <span>
@@ -420,6 +478,12 @@ function RecipeDetail({
   const activePrep = preparations.find(
     (p) => p.snapshot.recipeId === recipe.id && p.status === 'active',
   );
+  const preparationHistory = preparations
+    .filter(
+      (preparation) =>
+        preparation.snapshot.recipeId === recipe.id && preparation.status === 'completed',
+    )
+    .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime());
 
   async function confirmDelete() {
     if (!window.confirm(`Excluir a receita “${recipe.name}”?`)) return;
@@ -502,6 +566,35 @@ function RecipeDetail({
           </ol>
         </section>
       </div>
+      <section className={styles.preparationHistory} aria-labelledby="preparation-history-title">
+        <h2 id="preparation-history-title">Histórico de preparos</h2>
+        {preparationHistory.length === 0 ? (
+          <p>Nenhum preparo concluído ainda.</p>
+        ) : (
+          <ul>
+            {preparationHistory.map((preparation) => (
+              <li key={preparation.id}>
+                <button
+                  type="button"
+                  onClick={() => void navigate(`/app/preparo/${preparation.id}`)}
+                  aria-label={`Abrir preparo concluído em ${preparation.updatedAt.toLocaleDateString('pt-BR')}`}
+                >
+                  <span>
+                    {preparation.updatedAt.toLocaleDateString('pt-BR', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                  </span>
+                  <strong>
+                    Concluído por {preparation.completedBy?.authorName ?? 'participante do grupo'}
+                  </strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </article>
   );
 }
@@ -517,7 +610,7 @@ export function RecipesPage() {
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const selectedRecipe = recipes.find((recipe) => recipe.id === selectedId) ?? null;
 
-  async function handleAiConfirm(preview: GeneratedRecipePreview, imagePath?: string) {
+  function handleAiConfirm(preview: GeneratedRecipePreview, imageFile?: File) {
     setAiDialogOpen(false);
     const draft: RecipeDraft = {
       name: preview.name,
@@ -535,18 +628,7 @@ export function RecipesPage() {
       })),
     };
 
-    let file: File | undefined;
-    if (imagePath) {
-      try {
-        const storage = getStorage();
-        const bytes = await getBytes(ref(storage, imagePath));
-        file = new File([bytes], 'gerada-por-ia.jpg', { type: 'image/jpeg' });
-      } catch (err) {
-        console.error('Falha ao baixar imagem gerada:', err);
-      }
-    }
-
-    setEditorState({ active: true, aiData: { draft, file } });
+    setEditorState({ active: true, aiData: { draft, file: imageFile } });
   }
 
   if (!selectedGroup) {
@@ -601,10 +683,7 @@ export function RecipesPage() {
       </header>
 
       {aiDialogOpen && (
-        <AIGeneratorDialog
-          onClose={() => setAiDialogOpen(false)}
-          onConfirm={(...args) => void handleAiConfirm(...args)}
-        />
+        <AIGeneratorDialog onClose={() => setAiDialogOpen(false)} onConfirm={handleAiConfirm} />
       )}
 
       {error || warning ? (

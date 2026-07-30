@@ -9,7 +9,7 @@ import styles from './AIGenerator.module.css';
 
 interface AIGeneratorDialogProps {
   onClose: () => void;
-  onConfirm: (preview: GeneratedRecipePreview, imagePath?: string) => void;
+  onConfirm: (preview: GeneratedRecipePreview, imageFile?: File) => void;
 }
 
 export function AIGeneratorDialog({ onClose, onConfirm }: AIGeneratorDialogProps) {
@@ -19,11 +19,11 @@ export function AIGeneratorDialog({ onClose, onConfirm }: AIGeneratorDialogProps
   const [error, setError] = useState('');
 
   const [preview, setPreview] = useState<GeneratedRecipePreview | null>(null);
-  const [imagePath, setImagePath] = useState<string | undefined>();
-  const { functions, auth, database } = useAppServices();
+  const [imageFile, setImageFile] = useState<File | undefined>();
+  const { functions, auth, database, files } = useAppServices();
   const aiGenerationService = useMemo(
-    () => new AIGenerationService(functions.client, auth.client, database.client),
-    [functions.client, auth.client, database.client],
+    () => new AIGenerationService(functions.client, auth.client, database.client, files.client),
+    [functions.client, auth.client, database.client, files.client],
   );
 
   const handleGenerate = async () => {
@@ -33,12 +33,17 @@ export function AIGeneratorDialog({ onClose, onConfirm }: AIGeneratorDialogProps
 
     try {
       const recipeData = await aiGenerationService.generateRecipe(prompt);
-      let path;
-      if (generateImage) {
-        path = await aiGenerationService.generateImage(prompt);
-      }
       setPreview(recipeData);
-      setImagePath(path);
+
+      if (generateImage) {
+        try {
+          const path = await aiGenerationService.generateImage(prompt);
+          setImageFile(await aiGenerationService.downloadImage(path));
+        } catch (imgErr) {
+          console.error('Erro ao gerar imagem:', imgErr);
+          setError('A receita foi gerada, mas houve um erro ao gerar a imagem ilustrativa.');
+        }
+      }
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : String(err);
       setError(errorMessage || 'Erro ao gerar receita. Verifique suas cotas.');
@@ -49,7 +54,7 @@ export function AIGeneratorDialog({ onClose, onConfirm }: AIGeneratorDialogProps
 
   const handleConfirm = () => {
     if (preview) {
-      onConfirm(preview, imagePath);
+      onConfirm(preview, imageFile);
     }
   };
 
@@ -81,7 +86,7 @@ export function AIGeneratorDialog({ onClose, onConfirm }: AIGeneratorDialogProps
                 <span>{preview.servings ? `${preview.servings} porções` : ''}</span>
                 <p>Ingredientes: {preview.ingredients.length} itens</p>
                 <p>Passos: {preview.steps.length} etapas</p>
-                {imagePath && <p>📷 Imagem gerada com sucesso!</p>}
+                {imageFile && <p>📷 Imagem gerada com sucesso!</p>}
               </div>
             </div>
           ) : (

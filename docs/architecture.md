@@ -78,6 +78,10 @@ O estado é local aos componentes ou às features. Não usamos gerenciador globa
 
 ## Decisões do produto
 
+### Estado incremental da implementação
+
+Na auditoria de 29 de julho de 2026, as fases 01 a 04 estão concluídas. `preparations` possui fluxo principal, histórico navegável e atualizações atômicas; o início transacional e a validação colaborativa completa continuam pendentes. `ai-generation`, da fase 07, possui prévias, cotas idempotentes e imagens implementadas localmente; a Vertex AI API e o IAM do runtime estão configurados, mas a validação real pelo app aguarda deploy. As seções seguintes descrevem a arquitetura aprovada, inclusive capacidades futuras, e não devem ser interpretadas isoladamente como comprovação de conclusão.
+
 ### Limite do sistema e interfaces
 
 O Receitas é uma PWA em português do Brasil para grupos privados criarem receitas e acompanharem sessões de preparo colaborativas. A interface React roda no navegador; Firebase e Stripe fornecem os serviços gerenciados. A primeira versão atende celulares e computadores nas duas versões mais recentes de Chrome, Safari, Edge e Firefox e é distribuída como aplicação estática pelo Firebase Hosting.
@@ -143,7 +147,7 @@ Listeners do Firestore atualizam receitas e sessões online. Eventos remotos de 
 
 #### Geração por IA
 
-O navegador chama uma callable Cloud Function autenticada e protegida por App Check. A função usa transação no Firestore para verificar plano e consumo e reservar uma unidade da cota, rejeita limites esgotados, acessa o Gemini com credenciais do Secret Manager e confirma o consumo somente quando a geração termina. Uma falha libera a reserva sem consumir a cota. Respostas de receita seguem um formato estruturado; imagens são geradas em resolução 1K e armazenadas no Storage. Toda resposta volta como prévia editável e nunca é salva automaticamente.
+O navegador chama uma callable Cloud Function autenticada e protegida por App Check. A função usa transação no Firestore para verificar plano e consumo e reservar uma unidade da cota, rejeita limites esgotados, acessa o Gemini com credenciais do Secret Manager e confirma o consumo somente quando a geração termina. Uma falha libera a reserva sem consumir a cota; reservas possuem validade de dez minutos para recuperação automática após interrupções abruptas. Respostas de receita seguem um formato estruturado; imagens são geradas em resolução 1K e armazenadas no Storage. Toda resposta volta como prévia editável e nunca é salva automaticamente.
 
 Essa fronteira substitui a chamada direta do navegador ao Firebase AI Logic porque a limitação nativa por usuário não distingue cotas mensais Free e Premium.
 

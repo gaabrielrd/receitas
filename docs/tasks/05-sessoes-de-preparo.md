@@ -1,5 +1,7 @@
 # Fase 05 — Sessões de preparo
 
+**Estado auditado em 2026-07-29:** em andamento; fluxo principal e histórico navegável disponíveis, início transacional pendente.
+
 ## Contexto
 
 Receitas são modelos reutilizáveis; o valor principal aparece quando um grupo transforma uma receita em um preparo com progresso próprio e histórico preservado.
@@ -43,26 +45,35 @@ Criar a feature `preparations` com máquina de estados simples, snapshot version
 
 ## Critérios de aceite
 
-- [ ] Cada início cria sessão nova sem alterar históricos anteriores.
-- [ ] Editar a receita não muda sessão já iniciada.
-- [ ] Ingredientes e etapas podem ser marcados e desmarcados.
-- [ ] Cronômetro mostra tempo restante e término sem concluir a etapa.
-- [ ] “Pronto para comer” fica indisponível com qualquer item pendente.
-- [ ] Conclusão torna a sessão somente leitura e registra autoria e horário.
-- [ ] Reabertura exige confirmação e volta ao estado ativo.
+- [x] Cada início cria sessão nova sem alterar históricos anteriores.
+- [x] Editar a receita não muda sessão já iniciada.
+- [x] Ingredientes e etapas podem ser marcados e desmarcados.
+- [x] Cronômetro mostra tempo restante e término sem concluir a etapa.
+- [x] “Pronto para comer” fica indisponível com qualquer item pendente.
+- [x] Conclusão torna a sessão somente leitura e registra autoria e horário.
+- [x] Reabertura exige confirmação e volta ao estado ativo.
 - [ ] `npm run validate` passa.
 
 ## Tarefas
 
-- [ ] Gerar `preparations` e modelar estados, snapshot, itens e eventos.
-- [ ] Implementar regras puras de transição com testes de unidade.
-- [ ] Criar repositório de sessões e regras de acesso do grupo.
+- [x] Gerar `preparations` e modelar estados, snapshot, itens e eventos.
+- [x] Implementar regras puras de transição com testes de unidade.
+- [x] Criar repositório de sessões e regras de acesso do grupo.
 - [ ] Implementar início transacional a partir da revisão atual da receita.
-- [ ] Criar tela de checklist mobile-first e controles acessíveis.
-- [ ] Implementar cronômetro local resiliente a re-renderizações.
-- [ ] Implementar conclusão, histórico e reabertura confirmada.
+- [x] Criar tela de checklist mobile-first e controles acessíveis.
+- [x] Implementar cronômetro local resiliente a re-renderizações.
+- [x] Implementar conclusão, histórico e reabertura confirmada.
 - [ ] Testar jornada completa, itens pendentes e histórico independente.
 - [ ] Documentar formato da sessão e validar.
+
+## Evidências e pendências da auditoria
+
+- `features/preparations` contém snapshot versionado, transições, checklist, cronômetro, conclusão, histórico navegável e reabertura.
+- Os testes unitários das transições e o contrato de acesso do Firestore Emulator passam.
+- O início ainda grava o snapshot recebido pelo cliente com `setDoc`; falta a leitura transacional da revisão atual da receita prevista no plano.
+- Sessões concluídas permanecem no Firestore e são listadas no histórico da receita.
+- Faltam testes observáveis da jornada de interface, do cronômetro e da independência do histórico.
+- A validação completa está bloqueada pela formatação de uma alteração em andamento da fase 07, não por uma falha conhecida da feature `preparations`.
 
 ## Riscos
 

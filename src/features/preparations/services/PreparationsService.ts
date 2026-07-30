@@ -25,6 +25,6 @@ export interface PreparationsService {
       error(error: PreparationsError): void;
     },
   ): () => void;
-  savePreparation(preparation: Preparation): Promise<void>;
+  savePreparation(preparation: Preparation, basePreparation?: Preparation): Promise<void>;
   deletePreparation(preparationId: string, groupId: string): Promise<void>;
 }

@@ -1,5 +1,7 @@
 # Fase 06 — Colaboração em tempo real e offline
 
+**Estado auditado em 2026-07-29:** implementação disponível; validação colaborativa incompleta.
+
 ## Contexto
 
 O fluxo de preparo já funciona em um dispositivo. Agora ele precisa cumprir a proposta colaborativa: refletir ações remotas rapidamente, explicar quem alterou cada item e sobreviver a interrupções de conexão.
@@ -17,7 +19,7 @@ Entregar sincronização observável entre participantes, toasts remotos, resolu
 
 ## Dependências
 
-- Fase 05 concluída.
+- Fluxo principal e histórico da fase 05 disponíveis. O início transacional pendente não bloqueia os mecanismos desta fase.
 
 ## Suposições
 
@@ -55,15 +57,23 @@ Usar listeners Firestore por tela ativa, metadados de escrita pendente e persist
 
 ## Tarefas
 
-- [ ] Definir envelope comum de autoria, horário e origem da alteração.
-- [ ] Implementar listeners com ciclo de vida e consultas limitadas à tela ativa.
-- [ ] Criar fila/estado visual de mutações pendentes usando metadados do Firestore.
-- [ ] Implementar detecção de evento remoto e fila acessível de toasts.
-- [ ] Habilitar persistência offline e fallback quando o navegador não suportar o recurso.
-- [ ] Integrar o shell da PWA e estratégia de cache sem armazenar dados privados no service worker.
+- [x] Definir envelope comum de autoria, horário e origem da alteração.
+- [x] Implementar listeners com ciclo de vida e consultas limitadas à tela ativa.
+- [x] Criar fila/estado visual de mutações pendentes usando metadados do Firestore.
+- [x] Implementar detecção de evento remoto e fila acessível de toasts.
+- [x] Habilitar persistência offline e fallback quando o navegador não suportar o recurso.
+- [x] Integrar o shell da PWA e estratégia de cache sem armazenar dados privados no service worker.
 - [ ] Testar duas instâncias online, concorrência, desconexão e reconexão no emulador.
 - [ ] Medir a meta de dois segundos em cenário controlado.
 - [ ] Documentar limitações offline e validar.
+
+## Evidências e pendências da auditoria
+
+- Listeners de preparos usam metadados do Firestore para distinguir cache e gravações pendentes; a tela mostra sincronização e o shell informa perda de conexão.
+- O Firestore usa cache local persistente com fallback, e o service worker armazena somente o shell estático.
+- A detecção de ação remota ignora a própria pessoa e alimenta toasts de cinco segundos com autoria, ação e horário.
+- Ainda não há teste com duas instâncias que comprove convergência, reconexão sem perda e a meta de dois segundos.
+- Marcações usam transformações atômicas por item, evitando que uma alteração substitua o checklist inteiro; conclusão confere o estado atual em transação. Ainda falta comprovar o comportamento com duas instâncias reais do emulador.
 
 ## Riscos
 

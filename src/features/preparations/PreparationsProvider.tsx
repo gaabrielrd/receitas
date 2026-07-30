@@ -139,7 +139,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
       if (updated === preparation) return; // No change
 
       try {
-        await service.savePreparation(updated);
+        await service.savePreparation(updated, preparation);
       } catch (saveError) {
         setError(
           saveError instanceof Error
@@ -161,7 +161,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
       if (updated === preparation) return; // No change
 
       try {
-        await service.savePreparation(updated);
+        await service.savePreparation(updated, preparation);
       } catch (saveError) {
         setError(
           saveError instanceof Error ? saveError.message : 'Não foi possível atualizar a etapa.',
@@ -181,7 +181,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
           session.profile.uid,
           session.profile.displayName,
         );
-        await service.savePreparation(updated);
+        await service.savePreparation(updated, preparation);
       } catch (saveError) {
         setError(
           saveError instanceof Error ? saveError.message : 'Não foi possível concluir a sessão.',
@@ -199,7 +199,7 @@ export function PreparationsProvider({ children, service }: PreparationsProvider
         session.status === 'authenticated' ? session.profile.displayName : undefined;
       try {
         const updated = reopenPreparation(preparation, authorId, authorName);
-        await service.savePreparation(updated);
+        await service.savePreparation(updated, preparation);
       } catch (saveError) {
         setError(saveError instanceof Error ? saveError.message : 'Não foi reabrir a sessão.');
         throw saveError;

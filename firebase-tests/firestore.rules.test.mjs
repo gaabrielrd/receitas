@@ -17,7 +17,7 @@ import {
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
-import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 
 const projectId = 'demo-receitas';
 let testEnvironment;
@@ -279,4 +279,22 @@ test('Storage aceita somente imagens pequenas de participantes', async () => {
     ),
   );
   await assertSucceeds(deleteObject(ref(ana, path)));
+});
+
+test('somente a própria pessoa lista e lê suas imagens geradas', async () => {
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    await uploadBytes(
+      ref(context.storage(), 'generated/ana/imagem.jpg'),
+      new Uint8Array([1, 2, 3]),
+      { contentType: 'image/jpeg' },
+    );
+  });
+
+  const ana = testEnvironment.authenticatedContext('ana').storage();
+  const bia = testEnvironment.authenticatedContext('bia').storage();
+
+  await assertSucceeds(listAll(ref(ana, 'generated/ana')));
+  await assertSucceeds(getBytes(ref(ana, 'generated/ana/imagem.jpg')));
+  await assertFails(listAll(ref(bia, 'generated/ana')));
+  await assertFails(getBytes(ref(bia, 'generated/ana/imagem.jpg')));
 });

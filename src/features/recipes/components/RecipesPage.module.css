@@ -384,6 +384,49 @@
   color: var(--color-muted);
 }
 
+.preparationHistory {
+  padding-block: 1rem 2.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.preparationHistory > p {
+  color: var(--color-muted);
+}
+
+.preparationHistory ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preparationHistory button {
+  display: grid;
+  width: 100%;
+  gap: 0.35rem;
+  padding: 1rem;
+  color: var(--color-ink);
+  text-align: left;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+}
+
+.preparationHistory button:hover {
+  border-color: var(--color-accent-strong);
+}
+
+.preparationHistory button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.preparationHistory button span {
+  color: var(--color-muted);
+}
+
 @keyframes page-in {
   from {
     opacity: 0;

@@ -1,6 +1,7 @@
 import { httpsCallable, type Functions } from 'firebase/functions';
 import { type Auth } from 'firebase/auth';
 import { doc, onSnapshot, type Firestore } from 'firebase/firestore';
+import { getBytes, getDownloadURL, listAll, ref, type FirebaseStorage } from 'firebase/storage';
 
 export interface GeneratedRecipePreview {
   name: string;
@@ -16,33 +17,59 @@ export interface Quota {
   imagesReserved: number;
 }
 
+export interface GeneratedImageReference {
+  path: string;
+  url: string;
+}
+
 export class AIGenerationService {
   private readonly functions: Functions;
   private readonly auth: Auth;
   private readonly db: Firestore;
+  private readonly storage: FirebaseStorage;
 
-  constructor(functions: Functions, auth: Auth, db: Firestore) {
+  constructor(functions: Functions, auth: Auth, db: Firestore, storage: FirebaseStorage) {
     this.functions = functions;
     this.auth = auth;
     this.db = db;
+    this.storage = storage;
   }
 
   async generateRecipe(prompt: string): Promise<GeneratedRecipePreview> {
-    const aiGenerateRecipePreview = httpsCallable<{ prompt: string }, GeneratedRecipePreview>(
-      this.functions,
-      'aiGenerateRecipePreview',
-    );
-    const result = await aiGenerateRecipePreview({ prompt });
+    const aiGenerateRecipePreview = httpsCallable<
+      { prompt: string; requestId: string },
+      GeneratedRecipePreview
+    >(this.functions, 'aiGenerateRecipePreview');
+    const result = await aiGenerateRecipePreview({ prompt, requestId: crypto.randomUUID() });
     return result.data;
   }
 
   async generateImage(prompt: string): Promise<string> {
-    const aiGenerateRecipeImage = httpsCallable<{ prompt: string }, { path: string }>(
-      this.functions,
-      'aiGenerateRecipeImage',
-    );
-    const result = await aiGenerateRecipeImage({ prompt });
+    const aiGenerateRecipeImage = httpsCallable<
+      { prompt: string; requestId: string },
+      { path: string }
+    >(this.functions, 'aiGenerateRecipeImage');
+    const result = await aiGenerateRecipeImage({ prompt, requestId: crypto.randomUUID() });
     return result.data.path;
+  }
+
+  async downloadImage(path: string): Promise<File> {
+    const bytes = await getBytes(ref(this.storage, path));
+    return new File([bytes], 'gerada-por-ia.jpg', { type: 'image/jpeg' });
+  }
+
+  async listGeneratedImages(): Promise<readonly GeneratedImageReference[]> {
+    const user = this.auth.currentUser;
+    if (!user) throw new Error('Autenticação obrigatória para consultar imagens geradas.');
+
+    const result = await listAll(ref(this.storage, `generated/${user.uid}`));
+    const images = await Promise.all(
+      result.items.map(async (item) => ({
+        path: item.fullPath,
+        url: await getDownloadURL(item),
+      })),
+    );
+    return images.reverse();
   }
 
   subscribeToQuota(callback: (quota: Quota | null) => void): () => void {

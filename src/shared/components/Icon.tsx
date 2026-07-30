@@ -18,11 +18,13 @@ import installDesktop from '@material-symbols/svg-400/rounded/install_desktop.sv
 import login from '@material-symbols/svg-400/rounded/login.svg';
 import logout from '@material-symbols/svg-400/rounded/logout.svg';
 import expandMore from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg';
+import photoLibrary from '@material-symbols/svg-400/rounded/photo_library.svg';
 import playArrow from '@material-symbols/svg-400/rounded/play_arrow.svg';
 import palette from '@material-symbols/svg-400/rounded/palette.svg';
 import progressActivity from '@material-symbols/svg-400/rounded/progress_activity.svg';
 import refresh from '@material-symbols/svg-400/rounded/refresh.svg';
 import route from '@material-symbols/svg-400/rounded/route.svg';
+import download from '@material-symbols/svg-400/rounded/download.svg';
 import skillet from '@material-symbols/svg-400/rounded/skillet.svg';
 import shieldPerson from '@material-symbols/svg-400/rounded/shield_person.svg';
 import soupKitchen from '@material-symbols/svg-400/rounded/soup_kitchen.svg';
@@ -51,10 +53,12 @@ const icons = {
   login,
   logout,
   palette,
+  photo_library: photoLibrary,
   play_arrow: playArrow,
   progress_activity: progressActivity,
   refresh,
   route,
+  download,
   skillet,
   shield_person: shieldPerson,
   soup_kitchen: soupKitchen,

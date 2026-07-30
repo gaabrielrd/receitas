@@ -16,7 +16,7 @@ service firebase.storage {
     }
 
     match /generated/{userId}/{imageId} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if false;
     }
 

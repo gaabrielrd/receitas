@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "node --test *.test.js",
-    "typecheck": "node --check index.js && node --check groups.js"
+    "typecheck": "node --check index.js && node --check groups.js && node --check ai-generation.js"
   },
   "dependencies": {
     "@google/genai": "^2.13.0",

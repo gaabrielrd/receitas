@@ -49,6 +49,46 @@ export interface Preparation {
   updatedAt: Date;
 }
 
+export type PreparationChange =
+  | { type: 'ingredient'; itemId: string; checked: boolean }
+  | { type: 'step'; itemId: string; checked: boolean }
+  | { type: 'complete' }
+  | { type: 'reopen' };
+
+function changedItem(
+  previous: readonly string[],
+  next: readonly string[],
+): { itemId: string; checked: boolean } | null {
+  const candidates = new Set([...previous, ...next]);
+  const changed = [...candidates].filter(
+    (itemId) => previous.includes(itemId) !== next.includes(itemId),
+  );
+  if (changed.length !== 1) return null;
+  const itemId = changed[0]!;
+  return { itemId, checked: next.includes(itemId) };
+}
+
+export function describePreparationChange(
+  previous: Preparation,
+  next: Preparation,
+): PreparationChange {
+  if (previous.id !== next.id || previous.groupId !== next.groupId) {
+    throw new Error('A alteração pertence a outra sessão de preparo.');
+  }
+
+  if (previous.status !== next.status) {
+    if (previous.status === 'active' && next.status === 'completed') return { type: 'complete' };
+    if (previous.status === 'completed' && next.status === 'active') return { type: 'reopen' };
+  }
+
+  const ingredient = changedItem(previous.checkedIngredients, next.checkedIngredients);
+  const step = changedItem(previous.checkedSteps, next.checkedSteps);
+  if (ingredient && !step) return { type: 'ingredient', ...ingredient };
+  if (step && !ingredient) return { type: 'step', ...step };
+
+  throw new Error('A sessão contém uma alteração não suportada ou ambígua.');
+}
+
 export function startPreparation(
   id: string,
   groupId: string,

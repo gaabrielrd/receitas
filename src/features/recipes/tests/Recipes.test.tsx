@@ -16,7 +16,14 @@ import {
 } from '../model';
 import { RecipesProvider } from '../RecipesProvider';
 import { FakeRecipesService, RecipesError } from '../services';
-import { PreparationsProvider, FakePreparationsService } from '@/features/preparations';
+import {
+  completePreparation,
+  FakePreparationsService,
+  PreparationsProvider,
+  startPreparation,
+  toggleIngredient,
+  toggleStep,
+} from '@/features/preparations';
 
 const profile: AuthProfile = {
   uid: 'ana',
@@ -45,7 +52,10 @@ function recipe(overrides: Partial<Recipe> = {}): Recipe {
   };
 }
 
-function renderRecipes(service = new FakeRecipesService()) {
+function renderRecipes(
+  service = new FakeRecipesService(),
+  preparationsService = new FakePreparationsService(),
+) {
   return {
     service,
     user: userEvent.setup({ applyAccept: false }),
@@ -53,7 +63,7 @@ function renderRecipes(service = new FakeRecipesService()) {
       <AuthProvider service={new FakeAuthService({ initialProfile: profile })}>
         <GroupsProvider service={new FakeGroupsService([group])}>
           <RecipesProvider service={service}>
-            <PreparationsProvider service={new FakePreparationsService()}>
+            <PreparationsProvider service={preparationsService}>
               <MemoryRouter>
                 <RecipesPage />
               </MemoryRouter>
@@ -153,5 +163,31 @@ describe('acervo de receitas', () => {
     await user.click(screen.getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(screen.queryByText('Bolo de milho')).not.toBeInTheDocument());
     confirm.mockRestore();
+  });
+
+  it('lista preparos concluídos no histórico da receita', async () => {
+    const sourceRecipe = recipe();
+    let preparation = startPreparation(
+      'preparo-1',
+      group.id,
+      sourceRecipe,
+      profile.uid,
+      profile.displayName,
+      new Date('2026-07-28T12:00:00Z'),
+    );
+    preparation = toggleIngredient(preparation, 'i1', profile.uid, profile.displayName);
+    preparation = toggleStep(preparation, 's1', profile.uid, profile.displayName);
+    preparation = completePreparation(preparation, profile.uid, profile.displayName);
+
+    const { user } = renderRecipes(
+      new FakeRecipesService([sourceRecipe]),
+      new FakePreparationsService([preparation]),
+    );
+    await user.click(await screen.findByRole('button', { name: /Bolo de milho/ }));
+
+    expect(screen.getByRole('heading', { name: 'Histórico de preparos' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Abrir preparo concluído/ })).toHaveTextContent(
+      'Concluído por Ana Cozinha',
+    );
   });
 });

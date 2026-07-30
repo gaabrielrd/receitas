@@ -1,5 +1,5 @@
 const { HttpsError } = require('firebase-functions/v2/https');
-const { Timestamp, FieldValue } = require('firebase-admin/firestore');
+const { Timestamp } = require('firebase-admin/firestore');
 const { GoogleGenAI, Type } = require('@google/genai');
 const { defineSecret } = require('firebase-functions/params');
 
@@ -7,12 +7,67 @@ const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
 const RECIPE_QUOTA_LIMIT = 10;
 const IMAGE_QUOTA_LIMIT = 5;
+const IMAGE_MODEL = 'imagen-4.0-generate-001';
+const RESERVATION_TTL_MS = 10 * 60 * 1000;
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 function authenticatedUser(request) {
   if (!request.auth?.uid) {
     throw new HttpsError('unauthenticated', 'Autenticação obrigatória.');
   }
   return request.auth.uid;
+}
+
+function requiredRequestId(request) {
+  const requestId = request.data?.requestId;
+  if (typeof requestId !== 'string' || !REQUEST_ID_PATTERN.test(requestId)) {
+    throw new HttpsError('invalid-argument', 'Identificador da requisição inválido.');
+  }
+  return requestId;
+}
+
+function requiredPrompt(request) {
+  const prompt = request.data?.prompt;
+  if (typeof prompt !== 'string' || !prompt.trim() || prompt.trim().length > 1000) {
+    throw new HttpsError('invalid-argument', 'O pedido deve ter entre 1 e 1000 caracteres.');
+  }
+  return prompt.trim();
+}
+
+function parseGeneratedRecipe(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Resposta de receita inválida.');
+  }
+
+  const name = typeof value.name === 'string' ? value.name.trim() : '';
+  const ingredients = Array.isArray(value.ingredients)
+    ? value.ingredients.map((item) => (typeof item === 'string' ? item.trim() : ''))
+    : [];
+  const steps = Array.isArray(value.steps)
+    ? value.steps.map((item) => (typeof item === 'string' ? item.trim() : ''))
+    : [];
+  const servings = value.servings;
+
+  if (
+    !name ||
+    name.length > 120 ||
+    ingredients.length < 1 ||
+    ingredients.length > 100 ||
+    ingredients.some((item) => !item) ||
+    steps.length < 1 ||
+    steps.length > 100 ||
+    steps.some((item) => !item) ||
+    (servings !== undefined && servings !== null && (!Number.isInteger(servings) || servings <= 0))
+  ) {
+    throw new Error('Resposta de receita fora do formato esperado.');
+  }
+
+  return {
+    name,
+    ...(servings === undefined || servings === null ? {} : { servings }),
+    ingredients,
+    steps,
+  };
 }
 
 function getQuotaPeriod(date) {
@@ -27,19 +82,60 @@ function getQuotaPeriod(date) {
   return `${year}-${month}`;
 }
 
-function createAIGenerationHandlers({ database, storage, now = () => new Date() }) {
-  async function reserveQuota(uid, type) {
-    const period = getQuotaPeriod(now());
+function createAIGenerationHandlers({
+  database,
+  storage,
+  now = () => new Date(),
+  projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT,
+  location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1',
+  createRecipeClient = () => new GoogleGenAI({ apiKey: geminiApiKey.value() }),
+  createImageClient = () => {
+    if (!projectId) throw new Error('Projeto Google Cloud não configurado para o Vertex AI.');
+    return new GoogleGenAI({
+      vertexai: true,
+      project: projectId,
+      location,
+      apiVersion: 'v1',
+    });
+  },
+}) {
+  async function reserveQuota(uid, type, requestId) {
+    const currentDate = now();
+    const currentTime = currentDate.getTime();
+    const period = getQuotaPeriod(currentDate);
     const quotaRef = database.collection('profiles').doc(uid).collection('quotas').doc(period);
+    const requestRef = quotaRef.collection('requests').doc(requestId);
+    let committedResult;
 
     await database.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(quotaRef);
+      const requestSnapshot = await transaction.get(requestRef);
       const data = snapshot.exists
         ? snapshot.data()
         : { recipesUsed: 0, recipesReserved: 0, imagesUsed: 0, imagesReserved: 0 };
+      const reservationsField = `${type}Reservations`;
+      const reservations = Object.fromEntries(
+        Object.entries(data[reservationsField] || {}).filter(
+          ([, expiresAt]) => Number.isFinite(expiresAt) && expiresAt > currentTime,
+        ),
+      );
+
+      if (requestSnapshot.exists) {
+        const requestData = requestSnapshot.data();
+        if (requestData.type !== type) {
+          throw new HttpsError('invalid-argument', 'Identificador usado em outro tipo de geração.');
+        }
+        if (requestData.status === 'committed') {
+          committedResult = requestData.result;
+          return;
+        }
+        if (reservations[requestId]) {
+          throw new HttpsError('aborted', 'Esta geração ainda está em andamento.');
+        }
+      }
 
       const used = data[`${type}Used`] || 0;
-      const reserved = data[`${type}Reserved`] || 0;
+      const reserved = Object.keys(reservations).length;
       const limit = type === 'recipes' ? RECIPE_QUOTA_LIMIT : IMAGE_QUOTA_LIMIT;
 
       if (used + reserved >= limit) {
@@ -49,57 +145,83 @@ function createAIGenerationHandlers({ database, storage, now = () => new Date() 
         );
       }
 
-      if (!snapshot.exists) {
-        transaction.set(quotaRef, {
-          ...data,
-          [`${type}Reserved`]: reserved + 1,
-          updatedAt: Timestamp.fromDate(now()),
-        });
-      } else {
-        transaction.update(quotaRef, {
-          [`${type}Reserved`]: FieldValue.increment(1),
-          updatedAt: Timestamp.fromDate(now()),
-        });
-      }
+      transaction.set(quotaRef, {
+        ...data,
+        [reservationsField]: {
+          ...reservations,
+          [requestId]: currentTime + RESERVATION_TTL_MS,
+        },
+        [`${type}Reserved`]: reserved + 1,
+        updatedAt: Timestamp.fromDate(currentDate),
+      });
+      transaction.set(requestRef, {
+        type,
+        status: 'reserved',
+        createdAt: Timestamp.fromDate(currentDate),
+        expiresAt: Timestamp.fromMillis(currentTime + RESERVATION_TTL_MS),
+      });
     });
 
-    return { period, quotaRef };
+    return { quotaRef, requestRef, committedResult };
   }
 
-  async function commitQuota(quotaRef, type) {
+  async function commitQuota(quotaRef, requestRef, type, result) {
     await database.runTransaction(async (transaction) => {
-      transaction.update(quotaRef, {
-        [`${type}Reserved`]: FieldValue.increment(-1),
-        [`${type}Used`]: FieldValue.increment(1),
+      const snapshot = await transaction.get(quotaRef);
+      const data = snapshot.data();
+      const reservationsField = `${type}Reservations`;
+      const reservations = { ...(data[reservationsField] || {}) };
+      delete reservations[requestRef.path.split('/').at(-1)];
+      transaction.set(quotaRef, {
+        ...data,
+        [reservationsField]: reservations,
+        [`${type}Reserved`]: Object.keys(reservations).length,
+        [`${type}Used`]: (data[`${type}Used`] || 0) + 1,
         updatedAt: Timestamp.fromDate(now()),
+      });
+      transaction.set(requestRef, {
+        type,
+        status: 'committed',
+        result,
+        completedAt: Timestamp.fromDate(now()),
       });
     });
   }
 
-  async function releaseQuota(quotaRef, type) {
+  async function releaseQuota(quotaRef, requestRef, type) {
     await database.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(quotaRef);
-      if (snapshot.exists && snapshot.data()[`${type}Reserved`] > 0) {
-        transaction.update(quotaRef, {
-          [`${type}Reserved`]: FieldValue.increment(-1),
+      if (snapshot.exists) {
+        const data = snapshot.data();
+        const reservationsField = `${type}Reservations`;
+        const reservations = { ...(data[reservationsField] || {}) };
+        delete reservations[requestRef.path.split('/').at(-1)];
+        transaction.set(quotaRef, {
+          ...data,
+          [reservationsField]: reservations,
+          [`${type}Reserved`]: Object.keys(reservations).length,
           updatedAt: Timestamp.fromDate(now()),
         });
       }
+      transaction.delete(requestRef);
     });
   }
 
   return {
     async generateRecipePreview(request) {
       const uid = authenticatedUser(request);
-      const prompt = request.data?.prompt;
-      if (typeof prompt !== 'string' || !prompt.trim()) {
-        throw new HttpsError('invalid-argument', 'O prompt não pode estar vazio.');
-      }
+      const requestId = requiredRequestId(request);
+      const prompt = requiredPrompt(request);
 
-      const { quotaRef } = await reserveQuota(uid, 'recipes');
+      const { quotaRef, requestRef, committedResult } = await reserveQuota(
+        uid,
+        'recipes',
+        requestId,
+      );
+      if (committedResult) return committedResult;
 
       try {
-        const ai = new GoogleGenAI({ apiKey: geminiApiKey.value() });
+        const ai = createRecipeClient();
         const response = await ai.models.generateContent({
           model: 'gemini-3.6-flash',
           contents: prompt,
@@ -135,11 +257,11 @@ function createAIGenerationHandlers({ database, storage, now = () => new Date() 
           throw new Error('Sem resposta válida do modelo.');
         }
 
-        const recipeData = JSON.parse(response.text);
-        await commitQuota(quotaRef, 'recipes');
+        const recipeData = parseGeneratedRecipe(JSON.parse(response.text));
+        await commitQuota(quotaRef, requestRef, 'recipes', recipeData);
         return recipeData;
       } catch (error) {
-        await releaseQuota(quotaRef, 'recipes');
+        await releaseQuota(quotaRef, requestRef, 'recipes');
         console.error('Erro na geração de receita:', error);
         throw new HttpsError('internal', 'Erro ao gerar receita. Tente novamente mais tarde.');
       }
@@ -147,28 +269,35 @@ function createAIGenerationHandlers({ database, storage, now = () => new Date() 
 
     async generateRecipeImage(request) {
       const uid = authenticatedUser(request);
-      const prompt = request.data?.prompt;
-      if (typeof prompt !== 'string' || !prompt.trim()) {
-        throw new HttpsError('invalid-argument', 'O prompt não pode estar vazio.');
-      }
+      const requestId = requiredRequestId(request);
+      const prompt = requiredPrompt(request);
 
-      const { quotaRef } = await reserveQuota(uid, 'images');
+      const { quotaRef, requestRef, committedResult } = await reserveQuota(
+        uid,
+        'images',
+        requestId,
+      );
+      if (committedResult) return committedResult;
 
+      let generatedFile;
       try {
-        const ai = new GoogleGenAI({ apiKey: geminiApiKey.value() });
+        const ai = createImageClient();
         const response = await ai.models.generateImages({
-          model: 'imagen-3.0-generate-002',
+          model: IMAGE_MODEL,
           prompt: `Foto profissional de comida estilo editorial, bem iluminada, apetitosa. Receita: ${prompt}`,
           config: {
             numberOfImages: 1,
             outputMimeType: 'image/jpeg',
-            aspectRatio: '1:1',
+            aspectRatio: '16:9',
+            imageSize: '1K',
+            includeRaiReason: true,
           },
         });
 
-        const imageBase64 = response.generatedImages[0].image.imageBytes;
+        const imageBase64 = response.generatedImages?.[0]?.image?.imageBytes;
         if (!imageBase64) {
-          throw new Error('Nenhuma imagem retornada.');
+          const reason = response.generatedImages?.[0]?.raiFilteredReason;
+          throw new Error(reason || 'Nenhuma imagem retornada.');
         }
 
         const bucket = storage.bucket();
@@ -176,6 +305,7 @@ function createAIGenerationHandlers({ database, storage, now = () => new Date() 
         const imageId = crypto.randomUUID();
         const filePath = `generated/${uid}/${imageId}.jpg`;
         const file = bucket.file(filePath);
+        generatedFile = file;
 
         const imageBuffer = Buffer.from(imageBase64, 'base64');
         await file.save(imageBuffer, {
@@ -184,10 +314,16 @@ function createAIGenerationHandlers({ database, storage, now = () => new Date() 
           },
         });
 
-        await commitQuota(quotaRef, 'images');
-        return { path: filePath };
+        const result = { path: filePath };
+        await commitQuota(quotaRef, requestRef, 'images', result);
+        return result;
       } catch (error) {
-        await releaseQuota(quotaRef, 'images');
+        if (generatedFile) {
+          await generatedFile.delete({ ignoreNotFound: true }).catch((cleanupError) => {
+            console.error('Erro ao limpar imagem gerada sem cota confirmada:', cleanupError);
+          });
+        }
+        await releaseQuota(quotaRef, requestRef, 'images');
         console.error('Erro na geração de imagem:', error);
         throw new HttpsError('internal', 'Erro ao gerar imagem. Tente novamente mais tarde.');
       }
@@ -198,5 +334,7 @@ function createAIGenerationHandlers({ database, storage, now = () => new Date() 
 module.exports = {
   createAIGenerationHandlers,
   getQuotaPeriod,
+  parseGeneratedRecipe,
   geminiApiKey,
+  IMAGE_MODEL,
 };

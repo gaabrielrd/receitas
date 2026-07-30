@@ -7,10 +7,10 @@ import styles from './AIGenerator.module.css';
 
 export function QuotaDisplay() {
   const [quota, setQuota] = useState<Quota | null>(null);
-  const { functions, auth, database } = useAppServices();
+  const { functions, auth, database, files } = useAppServices();
   const aiGenerationService = useMemo(
-    () => new AIGenerationService(functions.client, auth.client, database.client),
-    [functions.client, auth.client, database.client],
+    () => new AIGenerationService(functions.client, auth.client, database.client, files.client),
+    [functions.client, auth.client, database.client, files.client],
   );
 
   useEffect(() => {

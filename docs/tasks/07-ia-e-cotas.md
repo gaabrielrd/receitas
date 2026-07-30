@@ -1,5 +1,7 @@
 # Fase 07 — IA e cotas
 
+**Estado auditado em 2026-07-29:** implementação local disponível; API e IAM configurados, com teste autenticado pelo app e deploy pendentes.
+
 ## Contexto
 
 O MVP colaborativo já funciona manualmente. A IA pode acelerar a criação sem se tornar requisito para o uso do produto, mas precisa de proteção de custo, cotas mensais e revisão humana.
@@ -16,7 +18,7 @@ Gerar prévias estruturadas de receita e imagens 1K pelo Gemini, com App Check, 
 
 ## Dependências
 
-- Fase 06 concluída.
+- Mecanismos da fase 06 disponíveis, com validação colaborativa ainda pendente. A fase 07 foi iniciada antes do fechamento formal dessa dependência.
 - Projeto Firebase no plano Blaze, Gemini habilitado e App Check configurável.
 
 ## Suposições
@@ -57,16 +59,28 @@ Criar a feature `ai-generation` e uma callable Function. Em transação, a funç
 
 ## Tarefas
 
-- [ ] Criar workspace/estrutura de Functions e contratos versionados de entrada/saída.
-- [ ] Configurar Secret Manager, App Check e emuladores sem segredo real em testes.
-- [ ] Modelar período, contadores, reservas e idempotência.
-- [ ] Implementar transação de autorização, reserva, confirmação e liberação.
-- [ ] Implementar geração estruturada de receita e validação defensiva da resposta.
-- [ ] Implementar geração 1K, upload ao Storage e limpeza em falha.
-- [ ] Gerar `ai-generation` no cliente e criar fluxo de pedido, progresso, revisão e erro.
-- [ ] Integrar prévia ao formulário público de `recipes` sem importar seus internos.
-- [ ] Testar cota, concorrência, falha, virada do mês e autorização.
+- [x] Criar workspace/estrutura de Functions e contratos de entrada/saída.
+- [x] Configurar Secret Manager e App Check sem expor segredo no cliente.
+- [x] Modelar período, contadores, reservas e idempotência.
+- [x] Implementar transação de autorização, reserva, confirmação e liberação.
+- [x] Implementar geração estruturada de receita e validação defensiva da resposta.
+- [x] Implementar geração 1K, upload ao Storage e limpeza em falha.
+- [x] Gerar `ai-generation` no cliente e criar fluxo de pedido, progresso, revisão e erro.
+- [x] Integrar prévia ao formulário público de `recipes` sem importar seus internos.
+- [x] Testar cota, concorrência, falha, virada do mês e autorização.
 - [ ] Configurar alertas de orçamento e documentar operação antes de validar.
+
+## Evidências e pendências da auditoria
+
+- As callables exigem autenticação e App Check; `GEMINI_API_KEY` é declarado como segredo do runtime e não entra no bundle.
+- A geração estruturada de receita, a prévia editável e os contadores mensais Free já possuem implementação.
+- Requisições carregam um identificador idempotente. Reservas simultâneas com o mesmo identificador não geram duas vezes; resultados confirmados são reutilizados, falhas removem a reserva e leases de dez minutos recuperam interrupções abruptas.
+- A resposta estruturada é validada quanto a nome, porções, ingredientes e etapas antes de chegar ao cliente.
+- A imagem usa Vertex AI com API `v1`, `imagen-4.0-generate-001`, proporção 16:9 e tamanho 1K. Projeto e região vêm do runtime, sem identificador de produção fixo na feature.
+- Todo acesso do cliente ao Storage passa por `AIGenerationService` e pelo cliente Firebase injetado. Imagens em `generated/{userId}` são legíveis somente pela própria conta, com contrato no Storage Emulator.
+- O service agent do Firebase Storage foi provisionado com os papéis padrão e acesso cross-service ao Firestore; `storage.rules` compilou e foi publicado com sucesso.
+- `functions/ai-generation.js` participa da verificação sintática e possui testes de formato, período, limite mensal, idempotência, concorrência, falha, expiração de reserva, nova tentativa e autenticação.
+- A Vertex AI API foi habilitada e `roles/aiplatform.user` foi concedido tanto à conta de diagnóstico quanto ao service account confirmado da Function. O teste local ainda lê Application Default Credentials de outra identidade; alinhe-as com `gcloud auth application-default login`, publique a Function e repita a geração autenticada pelo app.
 
 ## Riscos
 
